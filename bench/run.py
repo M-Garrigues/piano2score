@@ -1,0 +1,44 @@
+"""Banc d'essai qualité piano2score — point d'entrée unique.
+
+    .venv-bench/bin/python bench/run.py all                 # tout (préparation, systèmes, évaluation, rapport)
+    .venv-bench/bin/python bench/run.py prepare             # données (MAESTRO par HTTP Range, ASAP)
+    .venv-bench/bin/python bench/run.py systems [--systems p2s,rubato,naive_m21] [--force]
+    .venv-bench/bin/python bench/run.py eval                # métriques -> bench/results/*.csv
+    .venv-bench/bin/python bench/run.py report              # tableaux -> bench/results/tableaux.md
+
+Les sorties lourdes (audio, MIDI, MusicXML produits) vont dans data/ (hors git, licences NC).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import BENCH_DATA  # noqa: E402
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["all", "prepare", "systems", "eval", "report"])
+    ap.add_argument("--systems", default="p2s,rubato,naive_m21")
+    ap.add_argument("--force", action="store_true", help="refaire les exécutions déjà réussies")
+    a = ap.parse_args()
+    if a.cmd in ("all", "prepare"):
+        import prepare
+        prepare.main()
+    manifest = json.loads((BENCH_DATA / "manifest.json").read_text())
+    if a.cmd in ("all", "systems"):
+        import systems
+        systems.run_all(manifest, a.systems.split(","), force=a.force)
+    if a.cmd in ("all", "eval"):
+        import evaluate
+        evaluate.main(manifest)
+    if a.cmd in ("all", "report", "eval"):
+        import report
+        report.main()
+
+
+if __name__ == "__main__":
+    main()
