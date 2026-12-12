@@ -7,3 +7,5 @@ out/
 __pycache__/
 *.ckpt
 *.pt
+third_party/
+*.egg-info/
