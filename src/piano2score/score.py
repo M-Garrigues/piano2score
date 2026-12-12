@@ -13,11 +13,9 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import traceback
 from pathlib import Path
-from xml.sax.saxutils import escape
 
 DUET_MODEL_ID = os.environ.get("P2S_DUET_MODEL", "Wayne42/DuET")
 
@@ -40,21 +38,25 @@ def _load_duet(device: str = "cpu"):
     return _DUET
 
 
-def _run_duet(perf_mid: Path, out_dir: Path, title: str, device: str) -> dict:
+def _run_duet(perf_mid: Path, work: Path, dest_xml: Path, title: str, device: str,
+              engraving_config: dict | None = None) -> dict:
     model = _load_duet(device)
-    work = out_dir / "duet"
     if work.exists():
         shutil.rmtree(work)
-    report = model.transcribe(str(perf_mid), str(work), title=title)
-    shutil.copyfile(work / "score.musicxml", out_dir / "score.musicxml")
+    report = model.transcribe(str(perf_mid), str(work), title=title,
+                              engraving_config=engraving_config or None)
+    shutil.copyfile(work / "score.musicxml", dest_xml)
     review = json.loads((work / "review.json").read_text(encoding="utf-8"))
-    eng = (report or {}).get("engraving", {}) if isinstance(report, dict) else {}
+    report = report if isinstance(report, dict) else {}
+    eng = report.get("engraving", {})
     return {
         "backend": "duet",
         "model": DUET_MODEL_ID,
-        "model_version": (report or {}).get("model_version") if isinstance(report, dict) else None,
+        "model_version": report.get("model_version"),
         "engraving_version": eng.get("version"),
-        "windows": len((report or {}).get("windows", [])) if isinstance(report, dict) else None,
+        "engraving_summary": {k: eng.get("summary", {}).get(k)
+                              for k in ("bars", "meters", "keys", "tempo", "pickup_beats")},
+        "windows": len(report.get("windows", [])),
         "review": review,
     }
 
@@ -96,7 +98,7 @@ def _estimate_beat(onsets, weights):
     return beat, best_phase
 
 
-def _run_music21(perf_mid: Path, out_dir: Path, title: str) -> dict:
+def _run_music21(perf_mid: Path, dest_xml: Path, title: str) -> dict:
     import numpy as np
     import pretty_midi
     from music21 import (chord, clef, key, layout, metadata, meter, note, stream,
@@ -163,7 +165,7 @@ def _run_music21(perf_mid: Path, out_dir: Path, title: str) -> dict:
             if (k.sharps < 0 and p_.accidental.name == "sharp") or \
                     (k.sharps > 0 and p_.accidental.name == "flat"):
                 p_.getEnharmonic(inPlace=True)
-    score.write("musicxml", fp=str(out_dir / "score.musicxml"))
+    score.write("musicxml", fp=str(dest_xml))
     return {
         "backend": "music21-fallback",
         "beat_seconds": round(beat, 4),
@@ -173,58 +175,30 @@ def _run_music21(perf_mid: Path, out_dir: Path, title: str) -> dict:
     }
 
 
-# ----------------------------------------------------------- corrections de présentation
-def polish_musicxml(path: Path, title: str, credit: str) -> list[str]:
-    """Retouches légères, sans toucher aux notes :
-    - titre de l'œuvre (DuET met le nom du fichier) ;
-    - remplacement du crédit interne « score model + Transkun… » par une mention lisible ;
-    - suppression du nom de partie « Piano » répété en marge (inutile pour un seul piano).
-    """
-    xml = path.read_text(encoding="utf-8")
-    done = []
-    t = escape(title)
-    new, n = re.subn(r"<work-title>.*?</work-title>", f"<work-title>{t}</work-title>", xml, count=1)
-    if n:
-        xml, _ = new, done.append("title")
-    new, n = re.subn(r'<creator type="arranger">.*?</creator>',
-                     f'<creator type="arranger">{escape(credit)}</creator>', xml, count=1)
-    if n:
-        xml, _ = new, done.append("credit")
-    new, n = re.subn(r"<part-name>Piano</part-name>",
-                     '<part-name print-object="no">Piano</part-name>', xml)
-    if n:
-        xml, _ = new, done.append("hide-part-name")
-    path.write_text(xml, encoding="utf-8")
-    return done
-
-
 # ---------------------------------------------------------------------------- entrée
-def run(perf_mid: Path, out_dir: Path, title: str, backend: str = "auto",
-        device: str = "cpu") -> dict:
-    """Écrit out_dir/score.musicxml et out_dir/review.json. backend : auto | duet | music21."""
+def transcribe_score(perf_mid: Path, dest_xml: Path, work_dir: Path, title: str,
+                     backend: str = "auto", device: str = "cpu",
+                     engraving_config: dict | None = None) -> tuple[dict, list]:
+    """MIDI de jeu -> dest_xml (MusicXML brut du moteur). Renvoie (infos, points à relire).
+
+    backend : auto (DuET puis repli music21) | duet | music21.
+    """
     info: dict = {}
     errors = []
     if backend in ("auto", "duet"):
         try:
-            info = _run_duet(perf_mid, out_dir, title, device)
+            info = _run_duet(perf_mid, work_dir, dest_xml, title, device, engraving_config)
         except Exception as exc:  # noqa: BLE001
             errors.append({"backend": "duet", "error": f"{type(exc).__name__}: {exc}",
                            "traceback": traceback.format_exc(limit=5)})
             if backend == "duet":
                 raise
     if not info:
-        info = _run_music21(perf_mid, out_dir, title)
+        info = _run_music21(perf_mid, dest_xml, title)
     review = info.pop("review", {}) or {}
     items = review.get("items", []) if isinstance(review, dict) else []
-    # Contrat : review.json est une liste JSON (vide si le moteur ne signale rien).
-    # Le fichier DuET complet (avec en-tête et compteurs) reste dans duet/review.json.
-    (out_dir / "review.json").write_text(
-        json.dumps(items, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     info["review_counts"] = review.get("counts", {}) if isinstance(review, dict) else {}
-    credit = ("Transcription automatique : Transkun V2 + DuET" if info["backend"] == "duet"
-              else "Transcription automatique : Transkun V2 + quantification music21 (repli)")
-    info["polish"] = polish_musicxml(out_dir / "score.musicxml", title, credit)
     info["review_items"] = len(items)
     if errors:
         info["errors"] = errors
-    return info
+    return info, items

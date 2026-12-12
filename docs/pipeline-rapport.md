@@ -15,6 +15,9 @@ Code : `src/piano2score/` (CLI `p2s`, API `piano2score.pipeline.run`). Installat
 - **Vitesse** : sur une machine libre, environ 1,5 min pour 110 s d'audio (Transkun 57 s, DuET 32 s). Pendant
   les essais, la machine était partagée avec le banc d'essai (charge 8 à 11 sur 4 cœurs) : il a fallu adapter
   le nombre de fils, sans quoi les temps étaient multipliés par 5 à 15 (§3).
+- **Gravure soignée et chapitrage (§7, §8)** : métadonnées réelles, 8va/8vb, tempos arrondis et clairsemés,
+  pédale retirée de l'affichage, systèmes réguliers, pied de page. Un medley est découpé en morceaux, chacun
+  transcrit par DuET avec sa propre tonalité, sa mesure et son tempo, puis réuni dans un PDF avec sommaire.
 - Il existe un **repli music21** (`--backend music21`, ou automatique si DuET échoue). Testé, il produit un PDF,
   mais de qualité nettement inférieure (§4.3).
 
@@ -25,9 +28,10 @@ Code : `src/piano2score/` (CLI `p2s`, API `piano2score.pipeline.run`). Installat
 | Ingestion | `ingest.py` | yt-dlp 2026.12.06 (+ yt-dlp-ejs 0.9.0, Deno 2.9.9 installé par le paquet PyPI `deno`), ffmpeg 6.1.1 | URL : `bestaudio` sans ré-encodage, puis ffmpeg → `audio.wav` PCM 16 bits mono 44,1 kHz. Fichier local : ffmpeg directement (mp3, ogg, wav, mp4…) |
 | Audio → MIDI | `transcribe.py` | Transkun 2.0.1, checkpoint « 2.0 » livré dans la wheel | Appel par l'API Python (la CLI `transkun` est cassée en 3.13, §5). Fils PyTorch adaptés à la charge |
 | MIDI → partition | `score.py` | DuET (code `wei-zeng98/DuET` au commit `ba5a214`, poids `Wayne42/DuET` révision `27e1ed4`, « duet-epoch83-v1 », 428 Mo) | API `DuET.transcribe` avec le titre ; fenêtres de 32 s avec 8 s de contexte ; gravure « readable » intégrée (le rapport indique la version 1.3.1, le README de DuET annonce 1.3.2). Sorties brutes conservées dans `duet/` |
-| Retouches | `score.py:polish_musicxml` | regex sur le MusicXML | Titre (nom de la vidéo ou du fichier), crédit lisible, nom de partie « Piano » masqué. Les notes ne sont pas modifiées : DuET fait déjà armure, orthographe, accords et mains |
+| Règles de gravure | `polish.py` | réglages du moteur de gravure DuET + retouches du MusicXML (ElementTree) | Voir §7 : métadonnées, 8va/8vb, clés, tempo, nuances, triolets, pédale, systèmes réguliers. Les hauteurs et attaques retenues par DuET ne sont pas modifiées |
+| Chapitrage | `chapters.py` | pretty_midi | Voir §8 : MIDI découpé par morceau, DuET et gravure par morceau, livre avec sommaire |
 | Repli | `score.py:_run_music21` | music21 10.5 + pretty_midi | Tempo global par autocorrélation, grille à la double croche, mains séparées au do 4, tonalité par Krumhansl (pondérée par les durées) |
-| Gravure | `engrave.py` | Verovio 6.4.1 → SVG ; cairosvg 2.9.1 → PDF par page ; pypdf 7.3 pour la fusion | A4, `scale` 40, sauts de système automatiques, n° de page. Police Leipzig extraite de Verovio pour cairo (§5) |
+| Gravure | `engrave.py` | Verovio 6.4.1 → SVG ; cairosvg 2.9.1 → PDF par page ; pypdf 7.3 pour la fusion | A4, `scale` 40, systèmes imposés par le MusicXML (`breaks: line`), justification verticale, titre en gras, pied de page et « n / N » ajoutés au SVG. Police Leipzig extraite de Verovio pour cairo (§5) |
 
 Fichiers produits : `audio.wav`, `performance.mid`, `score.musicxml`, `score.pdf`, `score-page1.png`,
 `review.json` (liste des points incertains de DuET), `timings.json`, `source.json`, `run.json`, `duet/`.
@@ -156,12 +160,125 @@ qu'on aurait demandées à partitura.
 | pypdf, fontTools, brotli | Fusion PDF, police | BSD-3, MIT, MIT | — | OK |
 | Enregistrements de test | — | Ilić op. 28/4 : CC BY 3.0 (Wikimedia Commons) ; Musopen op. 28/6 : CC0 (archive.org) | — | Œuvres du domaine public |
 
-## 7. Suites proposées
+## 7. Gravure : règles appliquées et mesures avant / après
+
+### 7.1 Règles
+
+Elles sont appliquées après DuET et avant Verovio, dans `polish.py`. Chacune se désactive avec
+`--disable-rules <nom>`. Les règles marquées « DuET » sont des réglages du moteur de gravure de DuET : elles
+agissent pendant la mise en notation, sans changer les notes jouées. Les autres modifient le MusicXML.
+
+| Règle | Où | Ce qu'elle fait |
+|---|---|---|
+| `metadata` | XML + SVG | Titre, sous-titre, compositeur, arrangeur ou interprète (`--title`, `--subtitle`, `--composer`, `--arranger`). Si rien n'est fourni : titre et chaîne YouTube par **oEmbed** (sans téléchargement ; `--meta-url` pour une source locale), puis titre yt-dlp, puis nom de fichier **nettoyé** (hash et mots comme `videoplayback` retirés), enfin « Transcription pour piano ». Un nom de fichier brut n'est plus jamais affiché. Le titre est grossi et mis en gras, le sous-titre en italique ; le nom de partie « Piano » est masqué |
+| pied de page | SVG | « Transcription automatique piano2score » à gauche et « page n / N » à droite sur chaque page ; l'en-tête « – n – » de Verovio est retiré |
+| `ottava` | DuET | 8va main droite si la mélodie atteint sol 6 (4 lignes supplémentaires) au moins deux fois (défaut DuET : la♯ 6). 8vb main gauche dès 3 attaques graves dont 2 au sol 1 ou plus bas (défaut : 6 dont 4) |
+| `clefs` | DuET | La clé de sol à la main gauche dans l'aigu est gérée par DuET. Pénalité de changement de clé portée de 6 à 8 (hystérésis, pour éviter les clés qui clignotent) |
+| `tempo` | DuET + XML | Nouvelle marque seulement si le tempo change de 15 % pendant 8 mesures (défaut : 8 % pendant 4). *rit.* seulement pour un ralenti marqué (ratio 0,85) d'au moins 3 mesures. Valeurs arrondies au métronome usuel (…, 56, 58, 60, 63, 66, 69, 72…). Une marque égale à la précédente après arrondi est retirée (la lecture MIDI est conservée) |
+| `dynamics` | DuET + XML | Une nuance au plus par bloc de 16 mesures (défaut 8). Une nuance identique à la précédente est retirée |
+| `rhythm` | DuET | Triolets et sextolets seulement s'ils expliquent nettement mieux le jeu (`duple_bias` 0,02 → 0,04). Aucune liaison interne à un temps n'a été trouvée dans les sorties DuET : pas de fusion à faire |
+| `pedal` | XML | Marques de pédale retirées de l'affichage (elles restent dans les MIDI). DuET écrit la pédale jouée, une « change » presque à chaque demi-mesure : 64 marques pour les 25 mesures de Chopin. Verovio n'en dessine que le premier crochet et ignore les autres avec un avertissement |
+| `breaks` | XML + Verovio | Nombre de mesures par système fixe pour chaque pièce, choisi selon la densité médiane (instants d'attaque par mesure, budget d'environ 50), réduit localement pour une mesure très dense ; pas de dernier système d'une seule mesure. A4, `scale` 40, justification verticale, numéro de mesure en début de système (Verovio), police Leipzig |
+
+### 7.2 Mesures (`python -m piano2score.metrics`)
+
+Les « avant » sont les sorties de la version précédente (DuET avec ses réglages par défaut). Pour le medley,
+la colonne « chapitres sans règles » isole l'effet du découpage (`--disable-rules
+ottava,clefs,tempo,dynamics,rhythm,pedal,breaks`). Les deux dernières colonnes portent sur le même découpage
+et les mêmes notes.
+
+| Indicateur | Chopin avant | Chopin après | Medley avant (d'un bloc) | Medley, chapitres sans règles | Medley, chapitres + règles |
+|---|---|---|---|---|---|
+| Mesures | 26 | 26 | 229 | 193 | 193 |
+| Notes écrites (têtes, liaisons comprises) | 601 | 601 | 2743 | 2596 | 2596 |
+| Lignes supplémentaires max | 4 | 4 | 5 | 5 | 5 |
+| Notes à ≥ 4 lignes supplémentaires | 2 | 2 | 26 | 25 | **15** |
+| Lignes 8va/8vb | 0 | 0 | 4 | 4 | **8** |
+| Marques de tempo | 1 | 1 | 18 | 14 | **10** (1 par morceau, 3 dans le dernier) |
+| Nuances | 1 | 1 | 15 | 15 | **13** |
+| Marques de pédale affichées | 64 | **0** | 222 | 226 | **0** |
+| Liaisons de prolongation | 2 | 2 | 370 | 199 | 199 |
+| dont internes à un temps | 0 | 0 | 0 | 0 | 0 |
+| N-olets | 2 | 2 | 4 | 4 | 4 |
+| Changements de clé | 0 | 0 | 2 | 2 | 2 |
+| Notes ≤ triple croche | 4 | 4 | 0 | 0 | 0 |
+| Systèmes / pages | 7 / 2 | 5 / **1** | auto / 9 | auto / 13 avec sommaire | 40 / 13 avec sommaire |
+
+Lecture :
+- **Justesse inchangée.** Les notes et le rythme de Chopin sont identiques avant et après. Pour le medley, les
+  colonnes « sans règles » et « + règles » ont les mêmes notes.
+- **Le découpage en chapitres est le plus gros gain** : −16 % de mesures et −46 % de liaisons. Chaque morceau
+  reçoit sa propre mesure : le thème principal de ME1 en 3/4 et en do majeur, *Suicide Mission* en 6/4 et en
+  fa majeur, les autres en 4/4 et en mi mineur / sol majeur. D'un bloc, DuET imposait un 3/4 à 106 mesures et
+  des syncopes liées pour compenser.
+- **Registre** : −40 % de notes à 4 lignes supplémentaires ou plus (25 → 15) grâce à 4 lignes 8va/8vb de plus.
+  Il reste le cas de *Leaving Earth* : la main droite alterne do 4 et si 6 dans une même figure, un 8va ne
+  peut donc pas s'appliquer. La seule écriture propre serait de passer une partie des notes à l'autre portée.
+- **Tempo** : 18 → 10 marques, soit une par morceau, plus 2 vrais changements de section dans le dernier.
+- Chopin tient désormais sur **une page** (5 mesures par système) au lieu de deux.
+- Défauts que les règles ne traitent pas : levée de Chopin (si pointé + croche/double croche), mesures 12 et
+  16–18 ornées, mi♭/ré♯ hésitants dans les accords chromatiques. Ils dépendent du modèle, pas de la gravure,
+  et `review.json` les signale.
+
+Exemples : `docs/exemples/chopin-op28-4-avant.pdf` / `-avant-page1.png` (version précédente) et
+`docs/exemples/chopin-op28-4-apres.pdf` / `-apres-page1.png`. Le medley (œuvre protégée) reste dans
+`out/mass_effect_medley_v2/` et n'est pas versionné.
+
+## 8. Chapitrage
+
+**Entrée** : `--chapters fichier.txt`, une ligne `m:ss Titre - Compositeur` par morceau. Pour une URL YouTube,
+la chaîne lit aussi les chapitres de la vidéo (`chapters` de yt-dlp, ou horodatages de la description). Ici,
+cette lecture échoue à cause du même blocage anti-robot ; l'échec est noté dans `run.json` et n'est pas fatal.
+
+**Méthode** : pas de nouvelle transcription audio. Le `performance.mid` est découpé :
+1. **Recalage de chaque coupe** dans ±2 s autour de l'instant annoncé. On choisit l'attaque qui suit le plus
+   long creux, avec le moins de notes encore tenues. La coupe se place 50 ms avant cette attaque.
+2. **Notes tenues** : une note qui traverse la coupe reste entière dans le morceau précédent ; aucune note
+   n'est coupée. L'état de la pédale au moment de la coupe est recopié au début du morceau suivant.
+3. **DuET tourne sur chaque morceau séparément** : tonalité, mesure, tempo propres, et numérotation à partir
+   de la mesure 1. Puis règles de gravure et rendu par morceau.
+4. **Sorties** : `chapters/NN-titre.pdf`, `.musicxml`, `-page1.png`, `.performance.mid`, `duet-NN/`.
+   `score.pdf` réunit une page de titre et sommaire (titres, compositeurs, numéros de page), puis chaque
+   morceau sur une nouvelle page avec son titre (sous-titre « Medley (n/N) », compositeur, arrangeur) et une
+   pagination continue. `score.musicxml` est la concaténation des morceaux (saut de page, titre en tête de
+   chaque morceau, mesures renumérotées) pour MuseScore ou le banc d'essai.
+5. **Doutes** : une coupe sans creux (< 0,25 s), ou avec plus de 2 notes tenues sans creux d'au moins 1 s,
+   ajoute un point `chapter-cut` dans `review.json`. Les points de DuET y portent le numéro de chapitre.
+
+**Medley Mass Effect** (fichier envoyé `5c1da539-videoplayback.mp4`, 8:45, MIDI v1 réutilisé) :
+- oEmbed de `https://www.youtube.com/watch?v=AScCvpYZFak` : titre « Mass Effect: The Ultimate Piano Tribute
+  (Farewell BioWare) », chaîne **AtinPiano**. Choix d'affichage : titre « Mass Effect Medley », ce titre exact
+  en sous-titre, « Arr. AtinPiano ».
+- **Pas de décalage audio / vidéo.** Les plus longs creux d'attaques du MIDI tombent sur les instants annoncés :
+  84,8 s (annoncé 1:24), 168,3 s (2:48), 231,3 s (3:51), 349,6 s (5:49), avec des silences de 1,7 à 3,4 s.
+  Les recalages vont de −0,19 s à +0,78 s. Les 2:56 restantes après 5:49 forment simplement le dernier morceau
+  (*An End, Once And For All*, 57 mesures, 3 pages) ; le jeu se termine à 8:36. Aucun recalage global n'a été
+  appliqué.
+- Coupes les plus serrées : 1:58 (creux 0,72 s, 2 notes tenues) et 2:18 (creux 0,31 s), enchaînements sans
+  pause. 2:48 a 3 notes tenues par la pédale, mais un creux de 2,1 s.
+
+| N° | Morceau | Coupe (s) | Mesures | Mesure, armure | ♩ | Pages |
+|---|---|---|---|---|---|---|
+| 1 | Leaving Earth | 0,0 | 22 | 4/4, 1♯ | 69 | 1 |
+| 2 | Reflections | 84,8 | 11 | 4/4, 1♯ | 76 | 1 |
+| 3 | A Future For The Krogan | 118,5 | 8 | 4/4, 1♯ | 92 | 1 |
+| 4 | Reignite | 137,9 | 13 | 4/4, 1♯ | 96 | 1 |
+| 5 | I Was Lost Without You | 168,3 | 21 | 4/4, 1♯ | 66 | 1 |
+| 6 | Mass Effect Main Theme | 231,3 | 34 | 3/4, — | 132 | 2 |
+| 7 | Suicide Mission | 277,8 | 27 | 6/4, 1♭ | 152 | 2 |
+| 8 | An End, Once And For All | 349,6 | 57 | 4/4, 1♯ | 92 | 3 |
+
+Temps (`--midi`, sans transcription) : DuET + gravure de 8 morceaux = 183 s + 11 s, soit 194 s pour 8:36 de jeu
+(RTF 0,38), sur une machine peu chargée. Le jeu d'un seul tenant prenait 173 s + 4 s. Les tempos du tableau
+sont ceux de DuET (♩) ; l'affichage les arrondit (68 → 69, 78 → 76, 94 → 92, 97 → 96, 130 → 132, 91 → 92).
+
+## 9. Suites proposées
 
 1. Brancher `review.json` sur une interface de relecture (DuET fournit déjà les modifications candidates).
 2. Ingestion YouTube : worker isolé avec cookies ou plugin PO token (bgutil), ou n'accepter que l'envoi de fichier.
-3. Retouches de présentation ciblées : supprimer les changements de tempo internes et les *rit.* sauf option,
-   forcer l'accord final tenu, harmoniser l'orthographe des accords chromatiques sur toute la mesure.
+3. Gravure : répartir entre les deux portées les figures qui alternent grave et suraigu, forcer l'accord final
+   tenu, harmoniser l'orthographe des accords chromatiques sur toute la mesure, proposer une pédale simplifiée
+   (« Ped. / * » par phrase) plutôt que de la masquer.
 4. Tester des pièces rapides et de la pop (point fort annoncé de DuET), puis comparer avec Rubato via le banc
    d'essai (`bench/`).
 5. Licences : contacter les auteurs de DuET pour les poids, ou prévoir un réentraînement sur données libres

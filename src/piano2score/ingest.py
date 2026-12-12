@@ -70,8 +70,51 @@ def download(url: str, work_dir: Path) -> tuple[Path, dict]:
         "duration": info.get("duration"),
         "license": info.get("license"),
         "downloader": f"yt-dlp {yt_dlp.version.__version__}",
+        "chapters": info.get("chapters"),
+        "description": info.get("description"),
     }
     return path, meta
+
+
+_YT_RE = re.compile(r"^https?://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/", re.I)
+
+
+def is_youtube(url: str | None) -> bool:
+    return bool(url) and bool(_YT_RE.match(url.strip()))
+
+
+def oembed(url: str, timeout: float = 10.0) -> dict | None:
+    """Titre et chaîne d'une vidéo YouTube via oEmbed (aucun téléchargement, pas de JS)."""
+    import urllib.parse
+    import urllib.request
+
+    q = urllib.parse.urlencode({"url": url, "format": "json"})
+    req = urllib.request.Request(f"https://www.youtube.com/oembed?{q}",
+                                 headers={"User-Agent": "piano2score/0.1"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"{type(exc).__name__}: {exc}"}
+    return {"title": data.get("title"), "author_name": data.get("author_name"),
+            "author_url": data.get("author_url")}
+
+
+def fetch_info(url: str) -> dict:
+    """Métadonnées yt-dlp sans téléchargement (chapitres, description). Peut échouer (anti-robot)."""
+    import yt_dlp
+
+    opts = {"quiet": True, "no_warnings": True, "noplaylist": True, "skip_download": True}
+    deno = _deno_path()
+    if deno:
+        opts["js_runtimes"] = {"deno": {"path": deno}}
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False) or {}
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"{type(exc).__name__}: {str(exc)[:300]}"}
+    return {"title": info.get("title"), "uploader": info.get("uploader"),
+            "chapters": info.get("chapters"), "description": info.get("description")}
 
 
 def to_wav(src: Path, dst: Path) -> None:

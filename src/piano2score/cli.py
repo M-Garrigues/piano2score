@@ -10,6 +10,8 @@ from . import STAGES
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .polish import RULES
+
     ap = argparse.ArgumentParser(
         prog="p2s",
         description="Enregistrement de piano (URL YouTube ou fichier) -> MIDI -> partition -> PDF")
@@ -24,20 +26,35 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--backend", choices=("auto", "duet", "music21"), default="auto",
                     help="moteur MIDI -> partition (défaut : auto = DuET, repli music21)")
     ap.add_argument("--device", default="cpu", help="cpu (défaut) ou cuda")
+    g = ap.add_argument_group("métadonnées")
+    g.add_argument("--title", help="titre (défaut : titre YouTube via oEmbed, sinon nom de fichier nettoyé)")
+    g.add_argument("--subtitle", help="sous-titre")
+    g.add_argument("--composer", help="compositeur")
+    g.add_argument("--arranger", help="arrangeur (affiché « Arr. … »)")
+    g.add_argument("--meta-url", help="URL YouTube dont on lit titre et chaîne (oEmbed) et, si "
+                                      "possible, les chapitres, quand la source est un fichier local")
+    ap.add_argument("--chapters", help="fichier de chapitres : une ligne « m:ss Titre - Compositeur »")
+    ap.add_argument("--disable-rules", default="",
+                    help=f"règles de gravure à désactiver, séparées par des virgules : {', '.join(RULES)}")
     args = ap.parse_args(argv)
     if not args.source and not args.midi:
         ap.error("donner une source (URL ou fichier) ou --midi")
+    disabled = [r.strip() for r in args.disable_rules.split(",") if r.strip()]
 
     from .pipeline import run
 
     try:
         res = run(args.source or args.midi, args.out, stage=args.stage, midi=args.midi,
-                  backend=args.backend, device=args.device)
+                  backend=args.backend, device=args.device, title=args.title,
+                  subtitle=args.subtitle, composer=args.composer, arranger=args.arranger,
+                  meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled)
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
-    summary = {"files": res["files"], "timings": res["timings"],
-               "score_backend": res["steps"].get("score", {}).get("backend")}
+    sc = res["steps"].get("score", {})
+    summary = {"title": res.get("title"), "files": res["files"], "timings": res["timings"],
+               "score_backend": sc.get("backend"),
+               "chapters": len(sc.get("chapters", [])) or None}
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0
 
