@@ -22,7 +22,10 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
 
-RULES = ("metadata", "ottava", "clefs", "tempo", "dynamics", "rhythm", "pedal", "breaks")
+RULES = ("metadata", "ottava", "clefs", "tempo", "dynamics", "rhythm", "pedal", "breaks",
+         # mesure et armure (score.py, meter.py, keys.py) : contrôle du niveau métrique par
+         # Beat This!, modulations passagères sans changement d'armure, armure enharmonique lisible
+         "meter", "modulation", "enharmonic")
 
 # Valeurs DuET par défaut entre parenthèses.
 DUET_PRESETS: dict[str, dict] = {

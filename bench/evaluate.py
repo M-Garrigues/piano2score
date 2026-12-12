@@ -22,6 +22,17 @@ B_RUNS = [
     ("rubato", "audio", "B"),         # Rubato audio -> partition
     ("p2s", "midi_ref", "B_refmidi"),  # MIDI de jeu de référence -> partition (niveau i)
     ("naive_m21", "midi_ref", "B_refmidi"),  # import MIDI quantifié naïf (niveau i)
+    # sorties du banc v1 (commit cfb4bef, avant les règles de gravure ; copiées dans data/bench_runs/p2s_v1),
+    # gardée pour le tableau avant / après (bench/compare_v2.py)
+    ("p2s_v1", "audio", "B"),
+    ("p2s_v1", "midi_ref", "B_refmidi"),
+    # chaîne actuelle, une règle désactivée, ou les trois (p2s_base = commit 8f1d586)
+    # (bench/ablation_v2.py ; absent = ignoré)
+    ("p2s_base", "audio", "B"),
+    ("p2s_base", "midi_ref", "B_refmidi"),
+    ("p2s_sans_meter", "audio", "B"),
+    ("p2s_sans_modulation", "audio", "B"),
+    ("p2s_sans_enharmonic", "audio", "B"),
 ]
 
 
@@ -61,10 +72,12 @@ def eval_b(manifest) -> pd.DataFrame:
                    "ref_ts": ref_pres[it["id"]]["time_signature"], "ref_key": ref_pres[it["id"]]["key_sharps"],
                    "ref_measures": it["n_measures"]}
             if not est.exists():
+                if not d.parent.exists():
+                    continue
                 rows.append({**row, "status": "absent"}); continue
             row["status"] = "ok"
             p2s_run = load_json(d / "run.json", {}) or {}
-            if system == "p2s":
+            if system.startswith("p2s"):
                 row["score_backend"] = (p2s_run.get("steps", {}).get("score", {}) or {}).get("backend")
             print(f"  éval B {system}/{level} {it['id']}", flush=True)
             row.update(_cached(est, "omrned", lambda: metrics.omr_ned(est, it["ref_score"])))
@@ -102,7 +115,7 @@ def eval_d(manifest) -> pd.DataFrame:
                 row = {"system": "p2s", "bench": bench, "level": lvl, "id": it["id"], "audio_s": dur,
                        "wall_s": br.get("wall_s"), "peak_rss_mb": br.get("peak_rss_mb_children_max"),
                        "ok": br.get("returncode") == 0}
-                for k in ("ingest", "transcribe", "score", "engrave", "total"):
+                for k in ("ingest", "transcribe", "beats", "score", "engrave", "total"):
                     v = (tj or {}).get(k)
                     row[f"{k}_s"] = v
                     row[f"rtf_{k}"] = (v / dur) if isinstance(v, (int, float)) else None
@@ -126,7 +139,7 @@ def eval_d(manifest) -> pd.DataFrame:
         row = {"system": "p2s", "bench": "T", "level": "audio", "id": iid, "audio_s": dur,
                "wall_s": p.get("wall_s"), "rtf_wall": (p.get("wall_s") or 0) / dur,
                "peak_rss_mb": p.get("peak_rss_mb_children_max"), "ok": p.get("returncode") == 0}
-        for k in ("ingest", "transcribe", "score", "engrave", "total"):
+        for k in ("ingest", "transcribe", "beats", "score", "engrave", "total"):
             v = tim.get(k)
             row[f"{k}_s"] = v
             row[f"rtf_{k}"] = (v / dur) if isinstance(v, (int, float)) else None

@@ -20,6 +20,7 @@ dependencies = [
     "fonttools[woff]>=4.40",
     "yt-dlp[default]>=2025.11.12",
     "deno>=2.3",
+    "beat-this>=1.1",          # temps et premiers temps sur l'audio (règle meter), MIT
 ]
 
 [project.optional-dependencies]

@@ -2,7 +2,9 @@
 
 Mesure, dans l'ordre de priorité : 1) la qualité de transcription des notes, 2) la qualité de la
 partition (contenu et présentation), 3) la vitesse. Protocole : `docs/recherche/03-existant-ingestion-evaluation.md` §3.4.
-Résultats commentés : [`results/rapport.md`](results/rapport.md) ; tableaux bruts : `results/tableaux.md`, `results/*.csv`.
+Résultats commentés : [`results/rapport.md`](results/rapport.md) (v1) et [`results/rapport-v2.md`](results/rapport-v2.md)
+(v2 : mesure et armure, avant / après) ; tableaux bruts : `results/tableaux.md`, `results/*.csv`,
+`results/avant_apres_v2.md` ; chiffres d'origine de la v1 : `results/v1/`.
 
 | Banc | Données | Systèmes | Métriques |
 |---|---|---|---|
@@ -57,6 +59,11 @@ Notre chaîne est appelée en sous-processus : `.venv/bin/p2s` (contrat : `p2s <
 - Durée indicative (4 CPU) : Rubato ≈ 30 min pour les bancs A+B ; p2s ≈ 1–3 min par extrait ; évaluation ≈ 1 h la
   première fois (MV2H et `musicdiff` lents sur les sorties très fausses ; délai MV2H de 240 s), quelques secondes ensuite (cache).
 - Expérience annexe : `bench/whatif_armure.py` (gain d'OMR-NED si l'armure enharmonique était corrigée).
+- **v2 (mesure et armure)** : `bench/ablation_v2.py [meter,modulation,enharmonic,base]` exécute la chaîne actuelle
+  avec une règle désactivée (`p2s_sans_<règle>`) ou les trois (`p2s_base`, équivalent du commit 8f1d586), sur le MIDI
+  de jeu de l'exécution `p2s` ; `run.py eval` les évalue s'ils existent ; `bench/compare_v2.py` écrit
+  `results/avant_apres_v2.md`. Les sorties du banc v1 sont gardées dans `data/bench_runs/p2s_v1/` (système `p2s_v1`).
+  `p2s` a besoin de `beat-this` dans `.venv` (dépendance du paquet).
 
 ## Arborescence
 

@@ -113,7 +113,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     out.mkdir(parents=True, exist_ok=True)
 
     # None = étape non exécutée (sautée par --midi ou arrêtée par --stage)
-    timings: dict = {"ingest": None, "transcribe": None, "score": None, "engrave": None}
+    timings: dict = {"ingest": None, "transcribe": None, "beats": None, "score": None,
+                     "engrave": None}
     result: dict = {"source": source, "out_dir": str(out.resolve()), "stage": stage,
                     "files": {}, "steps": {}, "disabled_rules": sorted(disabled)}
     t_total = time.perf_counter()
@@ -134,16 +135,39 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         return result
 
     # 1-2. audio -> MIDI de jeu
+    have_audio = False
     if midi:
         if Path(midi).resolve() != perf_mid.resolve():
             shutil.copyfile(midi, perf_mid)
         result["steps"]["transcribe"] = {"skipped": True, "midi": str(Path(midi).resolve())}
+        # source audio/vidéo donnée avec --midi : on la décode quand même, pour les temps
+        # Beat This! (règle `meter`) ; elle doit être l'enregistrement dont vient le MIDI.
+        if source and not _is_midi(source) and stage != "midi" and "meter" not in disabled \
+                and backend != "music21":
+            from . import ingest
+
+            t = time.perf_counter()
+            try:
+                if not ingest.is_url(source) and \
+                        Path(source).resolve() == (out / "audio.wav").resolve():
+                    raise FileExistsError("source déjà décodée dans le dossier de sortie")
+                ingest_meta = ingest.run(source, out)
+                have_audio = True
+                result["steps"]["ingest"] = {k: v for k, v in ingest_meta.items()
+                                             if k != "description"}
+                result["files"]["audio"] = str(out / "audio.wav")
+            except FileExistsError:
+                have_audio = True
+            except Exception as exc:  # noqa: BLE001
+                result["steps"]["ingest"] = {"error": f"{type(exc).__name__}: {exc}"}
+            timings["ingest"] = round(time.perf_counter() - t, 3)
     else:
         from . import ingest, transcribe
 
         t = time.perf_counter()
         ingest_meta = ingest.run(source, out)
         timings["ingest"] = round(time.perf_counter() - t, 3)
+        have_audio = True
         audio_duration = ingest_meta.get("audio_duration_s")
         result["steps"]["ingest"] = {k: v for k, v in ingest_meta.items() if k != "description"}
         result["files"]["audio"] = str(out / "audio.wav")
@@ -174,13 +198,31 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     result["engraving_config"] = eng_cfg
     chs = _load_chapters(chapters, ingest_meta, meta_url, result)
 
+    # 2b. temps et premiers temps (Beat This!) pour la règle `meter`
+    beat_info = None
+    if "meter" not in disabled and backend != "music21":
+        from . import beats
+
+        t = time.perf_counter()
+        try:
+            beat_info = beats.track(out / "audio.wav" if have_audio else None, pm=pm,
+                                    device=device)
+            (out / "beats.json").write_text(json.dumps(beat_info) + "\n", encoding="utf-8")
+            result["files"]["beats"] = str(out / "beats.json")
+            result["steps"]["beats"] = {k: (len(v) if isinstance(v, list) else v)
+                                        for k, v in beat_info.items()}
+        except Exception as exc:  # noqa: BLE001
+            result["steps"]["beats"] = {"error": f"{type(exc).__name__}: {exc}"}
+        timings["beats"] = round(time.perf_counter() - t, 3)
+
     # 3. MIDI -> MusicXML (+ règles de gravure)
     t = time.perf_counter()
     review: list = []
     if not chs:
         info, items = score.transcribe_score(perf_mid, out / "score.musicxml", out / "duet",
                                              meta.title, backend=backend, device=device,
-                                             engraving_config=eng_cfg)
+                                             engraving_config=eng_cfg, disabled=disabled,
+                                             beat_info=beat_info)
         info["polish"] = polish.polish_musicxml(out / "score.musicxml", meta, disabled)
         review = items
         result["steps"]["score"] = info
@@ -196,9 +238,15 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         for i, (c, name, mid) in enumerate(zip(chs, names, mids), 1):
             tc = time.perf_counter()
             xml = cdir / f"{name}.musicxml"
+            cbeats = None
+            if beat_info is not None:
+                from . import beats
+
+                cbeats = beats.window(beat_info, c.cut, c.end)
             info, items = score.transcribe_score(mid, xml, cdir / f"duet-{i:02d}", c.title,
                                                  backend=backend, device=device,
-                                                 engraving_config=eng_cfg)
+                                                 engraving_config=eng_cfg, disabled=disabled,
+                                                 beat_info=cbeats)
             cmeta = polish.Metadata(title=c.title, subtitle=f"{meta.title} ({i}/{len(chs)})",
                                     composer=c.composer, arranger=meta.arranger,
                                     performer=meta.performer, source_url=None)

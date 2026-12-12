@@ -18,6 +18,9 @@ Code : `src/piano2score/` (CLI `p2s`, API `piano2score.pipeline.run`). Installat
 - **Gravure soignée et chapitrage (§7, §8)** : métadonnées réelles, 8va/8vb, tempos arrondis et clairsemés,
   pédale retirée de l'affichage, systèmes réguliers, pied de page. Un medley est découpé en morceaux, chacun
   transcrit par DuET avec sa propre tonalité, sa mesure et son tempo, puis réuni dans un PDF avec sommaire.
+- **Mesure et armure (§10)** : Beat This! estime temps et premiers temps sur l'audio ; quand DuET a doublé la
+  pulsation, la partition est refaite sur le MIDI étiré. Avec deux règles d'armure, l'OMR-NED du banc B passe de
+  0,541 à **0,418**, l'armure juste de 8/12 à 11/12, le nombre de mesures juste de 8/12 à 10/12 (`bench/results/rapport-v2.md`).
 - Il existe un **repli music21** (`--backend music21`, ou automatique si DuET échoue). Testé, il produit un PDF,
   mais de qualité nettement inférieure (§4.3).
 
@@ -30,6 +33,7 @@ Code : `src/piano2score/` (CLI `p2s`, API `piano2score.pipeline.run`). Installat
 | MIDI → partition | `score.py` | DuET (code `wei-zeng98/DuET` au commit `ba5a214`, poids `Wayne42/DuET` révision `27e1ed4`, « duet-epoch83-v1 », 428 Mo) | API `DuET.transcribe` avec le titre ; fenêtres de 32 s avec 8 s de contexte ; gravure « readable » intégrée (le rapport indique la version 1.3.1, le README de DuET annonce 1.3.2). Sorties brutes conservées dans `duet/` |
 | Règles de gravure | `polish.py` | réglages du moteur de gravure DuET + retouches du MusicXML (ElementTree) | Voir §7 : métadonnées, 8va/8vb, clés, tempo, nuances, triolets, pédale, systèmes réguliers. Les hauteurs et attaques retenues par DuET ne sont pas modifiées |
 | Chapitrage | `chapters.py` | pretty_midi | Voir §8 : MIDI découpé par morceau, DuET et gravure par morceau, livre avec sommaire |
+| Mesure et armure | `beats.py`, `meter.py`, `keys.py`, `score.py` | Beat This! 1.1.0 (checkpoint `final0`) | Voir §10 : temps et premiers temps sur l'audio, second passage DuET sur le MIDI étiré si la pulsation est doublée, 2/4 ↔ 4/4, points `meter` ; armure : pas de modulation passagère, enharmonie lisible |
 | Repli | `score.py:_run_music21` | music21 10.5 + pretty_midi | Tempo global par autocorrélation, grille à la double croche, mains séparées au do 4, tonalité par Krumhansl (pondérée par les durées) |
 | Gravure | `engrave.py` | Verovio 6.4.1 → SVG ; cairosvg 2.9.1 → PDF par page ; pypdf 7.3 pour la fusion | A4, `scale` 40, systèmes imposés par le MusicXML (`breaks: line`), justification verticale, titre en gras, pied de page et « n / N » ajoutés au SVG. Police Leipzig extraite de Verovio pour cairo (§5) |
 
@@ -158,6 +162,7 @@ qu'on aurait demandées à partitura.
 | Verovio 6.4.1 | Gravure SVG | LGPL-3.0 ; police Leipzig sous SIL OFL | — | OK en bibliothèque |
 | cairosvg 2.9 | SVG → PDF/PNG | LGPL-3.0 | — | OK |
 | pypdf, fontTools, brotli | Fusion PDF, police | BSD-3, MIT, MIT | — | OK |
+| Beat This! 1.1.0 (paquet PyPI `beat-this`) | Temps / premiers temps (§10) | MIT | Checkpoint `final0` (cloud.cp.jku.at), licence non précisée à part ; entraîné sur des jeux de données de licences diverses | À vérifier avant usage commercial |
 | Enregistrements de test | — | Ilić op. 28/4 : CC BY 3.0 (Wikimedia Commons) ; Musopen op. 28/6 : CC0 (archive.org) | — | Œuvres du domaine public |
 
 ## 7. Gravure : règles appliquées et mesures avant / après
@@ -283,3 +288,62 @@ sont ceux de DuET (♩) ; l'affichage les arrondit (68 → 69, 78 → 76, 94 →
    d'essai (`bench/`).
 5. Licences : contacter les auteurs de DuET pour les poids, ou prévoir un réentraînement sur données libres
    avant tout usage commercial.
+6. Mesure : traiter le 3/4 lu en 4/4 (contraindre le chiffrage de DuET, ou réentraîner avec des temps externes), les
+   changements de mesure (Liszt 6/8 → 9/8) et un vrai suivi de temps sur MIDI ; armure : décider à l'échelle de la
+   pièce entière (armure de l'édition pour Schubert), réorthographier les passages modulants sans changement d'armure.
+
+## 10. Mesure et armure : Beat This! et règles d'armure (v2)
+
+Défauts visés (banc B v1, `bench/results/rapport.md` §4) : mesures doublées ou chiffrage faux sur 5 extraits sur 12,
+sans aucun signalement ; armure enharmonique fausse ou modulations passagères écrites avec une nouvelle armure.
+Résultats complets : `bench/results/rapport-v2.md`, `bench/results/avant_apres_v2.md`.
+
+### 10.1 Mesure (règle `meter`, `beats.py`, `meter.py`)
+
+- **DuET n'accepte pas de temps externes** (vérifié dans `third_party/DuET` : le modèle prédit mesure et position de
+  chaque note ; les « frames » de temps sont les siennes). On agit donc autour de lui.
+- **Beat This!** (`beat-this` 1.1.0, MIT, checkpoint `final0`) estime temps et premiers temps sur `audio.wav` →
+  `beats.json`. Avec `--midi` et une source audio/vidéo, la source est décodée pour cela (elle doit être
+  l'enregistrement dont vient le MIDI) ; avec chapitres, les temps sont découpés par morceau.
+- **Contrôle** : chaque intervalle entre deux temps entendus est converti en noires de la partition DuET (via les
+  notes) ; rapport r = noires par temps / unité de temps du chiffrage (noire, noire pointée en 6/8…).
+- **Correction** : si r s'écarte de plus de ×1,35 (et que les temps audio sont réguliers), DuET est relancé sur le
+  MIDI étiré d'un facteur 1/r (`duet/stretch/`), puis les tempos écrits sont remis à l'échelle. Ce second passage
+  n'est gardé que s'il s'accorde mieux avec Beat This!. Ensuite, si Beat This! compte 2 temps par mesure là où DuET
+  écrit 4/4 (ou 4 pour 2/4), les barres sont regroupées : 2/4 si la noire est plus rapide que 84, sinon 4/4.
+- **Signalements** `kind: meter` dans review.json : correction appliquée (haute), 2/4 ou 4/4 (moyenne), désaccord de
+  pulsation ou de chiffrage non corrigé (haute si les temps sont fiables, basse sinon), durée de mesure inhabituelle.
+- **Sans audio**, Beat This! tourne sur un rendu synthétique du MIDI ; mesuré peu fiable, il ne sert qu'aux
+  signalements (priorité basse).
+
+### 10.2 Armure (règles `modulation` et `enharmonic`, `keys.py`)
+
+Appliquées au choix d'armure de DuET (`keyfit.propose`, encapsulé), si bien que DuET réorthographie ensuite les notes
+dans l'armure retenue (spellfit) :
+- `modulation` : une nouvelle armure n'est gardée que si elle dure ≥ 8 mesures (16 pour une tonalité voisine à une
+  quinte) et économise ≥ 2,5 altérations affichées par mesure ; une armure d'ouverture qui ne se justifie pas face à
+  la suivante est remplacée (ouverture chromatique de la Polonaise op. 53).
+- `enharmonic` : jamais 7 altérations quand l'équivalent en a 5 ; entre ±6, fa♯ majeur / mi♭ mineur selon le mode.
+  La♭ mineur écrit à 4 bémols (Schubert D899/4) n'est pas un cas d'enharmonie et n'est pas traité.
+
+Chaque règle se désactive : `--disable-rules meter,modulation,enharmonic`.
+
+### 10.3 Effet mesuré (banc B, audio, même MIDI de jeu ; avant = commit 8f1d586)
+
+| | Avant | Après |
+|---|---|---|
+| OMR-NED ↓ / MV2H ↑ | 0,541 / 0,862 | **0,418 / 0,900** |
+| Chiffrage / armure / nb de mesures justes | 10 / 8 / 8 sur 12 | **11 / 11 / 10** sur 12 |
+| Bach BWV 858 : mesures, armure, OMR-NED | 14, −6, 0,811 | **7, +6, 0,211** |
+| Beethoven op. 14/2 : chiffrage, OMR-NED | 4/4, 0,883 | **2/4, 0,402** |
+| Rachmaninov op. 23/6 : mesures, OMR-NED | 19, 0,869 | **9, 0,693** |
+| Polonaise op. 53 : armure, OMR-NED | +5 puis −4, 0,382 | **−4, 0,151** |
+
+Chaque règle améliore la moyenne (ablation). Régressions : Schumann (armure juste mais orthographe des notes
+modulantes moins proche de l'édition, OMR-NED +0,014) et Bach BWV 858 depuis le MIDI seul (+0,024). Non corrigés :
+Beethoven op. 10/1 (3/4 lu en 4/4, désormais signalé), Liszt (6/8 → 9/8), Schubert (armure de l'édition).
+Notes inchangées (F1 identique). Chopin op. 28 n° 4 : MusicXML identique ; medley Mass Effect (`out/mass_effect_medley_v3/`) :
+seul *I Was Lost Without You* change (21 → 16 mesures, valeurs cohérentes avec la durée jouée).
+
+**Coût** : Beat This! 4 à 7 s par fichier (RTF 0,05–0,07 sur 2 fils, 0,04 sur 4 fils), ≈ 80 Mo ; second passage
+DuET seulement en cas de désaccord (+5 à 8 s pour 30 s d'audio). Medley : 217,6 s contre 194,5 s.

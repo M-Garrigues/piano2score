@@ -7,7 +7,10 @@ URL ─ yt-dlp (+ Deno, yt-dlp-ejs) ─┐
                                    ├─ ffmpeg → audio.wav (mono 44,1 kHz)
 fichier local (mp3/wav/mp4/ogg…) ──┘
    → Transkun V2 (pip transkun 2.0.1)            → performance.mid
+   → Beat This! (pip beat-this, temps et premiers temps sur l'audio) → beats.json
    → DuET (Wayne42/DuET, Hugging Face)           → score.musicxml + review.json
+     + contrôle de la mesure par Beat This! (second passage DuET sur le MIDI étiré si
+       DuET a doublé ou divisé la pulsation, 2/4 ↔ 4/4) et règles d'armure
      [repli : quantification simple + music21]
    → règles de gravure (polish.py) : métadonnées, 8va/8vb, clés, tempo, nuances,
      pédale, systèmes réguliers
@@ -30,10 +33,13 @@ uv pip install -p .venv/bin/python --torch-backend cpu torch torchaudio
 # DuET n'est pas sur PyPI : clone dans third_party/ (ignoré par git)
 git clone --depth 1 https://github.com/wei-zeng98/DuET third_party/DuET
 uv pip install -p .venv/bin/python --torch-backend cpu -e third_party/DuET -e .
+# (installe aussi beat-this, dépendance du paquet)
 ```
 
 Les poids Transkun sont dans la wheel `transkun`. Les poids DuET (428 Mo)
 sont téléchargés depuis Hugging Face au premier appel et mis en cache (`~/.cache/huggingface`).
+Le checkpoint Beat This! « final0 » (80 Mo) est téléchargé au premier appel depuis cloud.cp.jku.at
+et mis en cache par torch.hub (`~/.cache/torch/hub/checkpoints/beat_this-final0.ckpt`).
 Deno est installé dans le venv par le paquet PyPI `deno` ; `yt-dlp[default]` apporte `yt-dlp-ejs`.
 
 ## Utilisation
@@ -50,6 +56,9 @@ Deno est installé dans le venv par le paquet PyPI `deno` ; `yt-dlp[default]` ap
 # partir d'un MIDI de jeu existant (pas d'ingestion ni de transcription audio)
 .venv/bin/p2s --midi performance.mid -o out/x
 .venv/bin/p2s performance.mid -o out/x                     # équivalent
+# MIDI existant + l'enregistrement dont il vient : l'audio sert aux temps Beat This!
+# (contrôle de la mesure) ; il n'est pas retranscrit
+.venv/bin/p2s enregistrement.wav --midi performance.mid -o out/x
 
 # métadonnées (sinon : titre et chaîne YouTube via oEmbed, puis nom de fichier nettoyé)
 .venv/bin/p2s chopin.mp3 -o out/x --title "Prélude op. 28 n° 4" --composer "Frédéric Chopin"
@@ -66,8 +75,11 @@ Deno est installé dans le venv par le paquet PyPI `deno` ; `yt-dlp[default]` ap
 # options supplémentaires
 --backend auto|duet|music21   # défaut auto : DuET, puis repli music21 si DuET échoue
 --device cpu|cuda
---disable-rules tempo,pedal   # désactiver des règles de gravure (metadata, ottava, clefs,
-                              # tempo, dynamics, rhythm, pedal, breaks)
+--disable-rules tempo,pedal   # désactiver des règles (metadata, ottava, clefs, tempo,
+                              # dynamics, rhythm, pedal, breaks, meter, modulation, enharmonic)
+#   meter      : contrôle de la mesure par Beat This! (sans elle, Beat This! ne tourne pas)
+#   modulation : pas de nouvelle armure pour une modulation passagère
+#   enharmonic : armure enharmonique lisible (fa♯ majeur plutôt que sol♭ majeur…)
 
 # indicateurs de lisibilité d'un MusicXML (lignes supplémentaires, tempos, liaisons…)
 .venv/bin/python -m piano2score.metrics out/x/score.musicxml
@@ -85,6 +97,8 @@ res["files"], res["timings"]
 
 Variables d'environnement : `P2S_THREADS` (fils PyTorch pour Transkun ; défaut : cœurs laissés
 libres par la charge), `P2S_DUET_THREADS` (défaut 1, plus rapide pour le décodage autorégressif),
+`P2S_BEAT_THREADS` (fils de Beat This! ; défaut `P2S_THREADS`, sinon 2), `P2S_BEAT_MODEL`
+(checkpoint Beat This!, défaut `final0`),
 `P2S_DUET_MODEL` (dépôt HF ou dossier local des poids DuET,
 défaut `Wayne42/DuET`), `HF_HUB_OFFLINE=1` pour travailler hors ligne une fois les poids en cache.
 
@@ -97,11 +111,12 @@ défaut `Wayne42/DuET`), `HF_HUB_OFFLINE=1` pour travailler hors ligne une fois 
 | `score.musicxml` | Partition (DuET « readable engraving » ou repli music21) |
 | `score.pdf` | Partition gravée par Verovio, A4, multi-pages, pied de page et n° de page ; avec chapitres : page de titre + sommaire, puis un morceau par section (nouvelle page, son titre) |
 | `score-page1.png` (`score-page2.png`) | Aperçu de la 1re page (avec chapitres : sommaire et 1re page de musique) |
-| `review.json` | Liste JSON des passages incertains signalés par DuET (liste vide sinon) ; avec chapitres, chaque point porte `chapter`, et les coupes douteuses sont signalées (`kind: chapter-cut`) |
+| `review.json` | Liste JSON des passages incertains signalés par DuET (liste vide sinon) ; avec chapitres, chaque point porte `chapter`, et les coupes douteuses sont signalées (`kind: chapter-cut`) ; points `kind: meter` : mesure incertaine ou corrigée (désaccord DuET / Beat This!, durée de mesure suspecte) |
+| `beats.json` | Temps et premiers temps (s) estimés par Beat This!, `source` : `audio` ou `midi-synth` (rendu synthétique du MIDI quand il n'y a pas d'audio : signalements seulement, pas de correction) |
 | `chapters/` | Avec chapitres : `NN-titre.pdf`, `NN-titre.musicxml`, `NN-titre-page1.png`, `NN-titre.performance.mid`, `duet-NN/` |
-| `timings.json` | Secondes par étape : `ingest`, `transcribe`, `score`, `engrave`, `total`, `audio_duration`, `rtf_total` (`null` = étape sautée) |
+| `timings.json` | Secondes par étape : `ingest`, `transcribe`, `beats`, `score`, `engrave`, `total`, `audio_duration`, `rtf_total` (`null` = étape sautée) |
 | `source.json`, `run.json` | Métadonnées de la source et résumé complet de l'exécution |
-| `duet/` | Sorties brutes de DuET (`notes.json`, `score.npz`, `frames.csv`, `score.mid`, `report.json`…) |
+| `duet/` | Sorties brutes de DuET (`notes.json`, `score.npz`, `frames.csv`, `score.mid`, `report.json`…) ; `duet/stretch/` : second passage sur le MIDI étiré (règle `meter`), retenu s'il est indiqué dans `run.json` (`steps.score.duet_dir`) |
 
 ## Limites connues
 
@@ -113,7 +128,11 @@ défaut `Wayne42/DuET`), `HF_HUB_OFFLINE=1` pour travailler hors ligne une fois 
 - **Licences** : les poids DuET sont sous **CC BY-NC 4.0** (non commercial) ; les poids Transkun
   sont entraînés sur MAESTRO (CC BY-NC-SA). Démonstrateur uniquement, pas d'usage commercial en l'état.
 - **Qualité** : DuET plafonne autour de 11 % d'erreur MUSTER sur le classique ; mesures, mains et
-  rythme demandent une relecture (voir `review.json` et le rapport).
+  rythme demandent une relecture (voir `review.json` et le rapport). La règle `meter` corrige les
+  pulsations doublées quand l'audio est disponible, mais pas un 3/4 lu en 4/4 (Beethoven op. 10/1),
+  et le choix 2/4 / 4/4 repose sur une règle de tempo simple (signalé dans `review.json`).
+- **Beat This!** : code MIT ; la licence des poids n'est pas précisée à part (entraînés sur des
+  jeux de données de licences diverses) : à vérifier avant tout usage commercial.
 - **Vitesse (CPU, 4 cœurs)** : environ 0,8× le temps réel sur machine libre (Transkun ≈ 0,5×,
   DuET ≈ 0,3×) ; nettement plus lent si d'autres calculs se partagent les cœurs.
 - Le repli music21 (tempo global, grille à la double croche, mains séparées au do 4) donne une

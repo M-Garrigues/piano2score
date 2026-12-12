@@ -97,7 +97,7 @@ def section_b(b: pd.DataFrame) -> str:
 def section_d(d: pd.DataFrame) -> str:
     if d.empty:
         return "## Banc D — vitesse\n\n_(pas encore de résultats)_\n"
-    cols = [c for c in ["rtf_ingest", "rtf_transcribe", "rtf_score", "rtf_engrave", "rtf_total", "rtf_wall",
+    cols = [c for c in ["rtf_ingest", "rtf_transcribe", "rtf_beats", "rtf_score", "rtf_engrave", "rtf_total", "rtf_wall",
                         "peak_rss_mb"] if c in d]
     g = d.groupby(["system", "bench", "level"]).agg(
         n=("id", "count"), audio_s=("audio_s", "mean"),
