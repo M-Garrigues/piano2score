@@ -347,3 +347,83 @@ seul *I Was Lost Without You* change (21 → 16 mesures, valeurs cohérentes ave
 
 **Coût** : Beat This! 4 à 7 s par fichier (RTF 0,05–0,07 sur 2 fils, 0,04 sur 4 fils), ≈ 80 Mo ; second passage
 DuET seulement en cas de désaccord (+5 à 8 s pour 30 s d'audio). Medley : 217,6 s contre 194,5 s.
+
+## 11. Analyse globale de la mesure et de l'armure (option `--global-analysis`, v3, expérimentale)
+
+Défauts visés (rapport v2 §4, défauts n° 1 et 3) : DuET décide mesure et armure dans des fenêtres de 32 s,
+et les règles v2 ne voient la pièce qu'à travers sa sortie. Beethoven op. 10/1 (3/4 lu en 4/4), Liszt S145/2
+(34 mesures au lieu de 29, changement 6/8 → 9/8 perdu) et Schubert D899/4 (la♭ mineur écrit avec l'armure de
+la♭ majeur dans l'édition) restaient faux. Code : `src/piano2score/globalan.py`, branché dans `score.py`.
+**Désactivé par défaut** : `p2s … --global-analysis` ou `pipeline.run(…, global_analysis=True)` ; sans
+l'option, la sortie est identique à la v2 (vérifié sur les 12 extraits du banc B). Avec des chapitres,
+l'analyse porte sur chaque morceau. Résultats : `bench/results/rapport-v3.md`.
+
+### 11.1 Mesure
+
+1. **Preuves sur toute la pièce, indépendantes de DuET** : temps et premiers temps Beat This! (audio entier) et,
+   pour chaque temps entendu, une saillance tirée du MIDI de jeu (somme des vélocités attaquées, note grave,
+   notes longues, changement harmonique entre temps voisins), centrée-réduite sur la pièce.
+2. **Hypothèses** : regroupement des temps par N = 2, 3 ou 4, plus une hypothèse « par sections » (2 ↔ 3,
+   pénalité de changement). Chaque hypothèse est mise en mesure par programmation dynamique sur tous les temps
+   du morceau : une mesure contient N temps (N ± 1 toléré, pénalisé), sa durée par temps reste proche de celle de
+   la mesure précédente, chaque premier temps est récompensé s'il coïncide avec un premier temps Beat This! et
+   s'il est accentué. Les facteurs de pulsation ×0,5 / ×2 restent traités par la règle `meter` v2 ; ×1,5 est
+   couvert par l'étirement calculé sur les mesures de l'hypothèse (Beethoven op. 10/1 : ×1,50).
+3. **Deux notes par suite de barres** (hypothèse, ou barres réellement gravées par DuET ramenées en secondes) :
+   F = accord (F1) avec les premiers temps Beat This!, C = contraste d'accent (saillance moyenne sur les barres
+   moins ailleurs). **On ne contredit DuET que si l'hypothèse le bat sur les deux** (F +0,15, C ≥ 0, somme ≥ 0,5),
+   si les temps sont réguliers, **et seulement pour passer d'un binaire écrit à un ternaire** (3/4 lu en 4/4 ;
+   9/8 lu en 6/8). Sur les œuvres propres, les regroupements par 2 de Beat This! se sont révélés trop souvent
+   faux pour décider 2/4 ↔ 4/4 ou ternaire → binaire (laissé à la règle v2).
+4. **Action : décodage contraint de DuET**. DuET est relancé (`duet/global/`) sur le MIDI étiré pour que la
+   mesure entendue dure une mesure écrite ; à chaque note, le chiffrage et la longueur de mesure sont imposés
+   (seule la 1re mesure peut être une levée) et le numéro de mesure est ancré sur les barres de l'hypothèse
+   (la note peut basculer dans la mesure suivante si elle précède une barre de moins de 0,12 s). Le résultat
+   n'est gardé que si la part d'attaques sur la grille ne baisse pas de plus de 10 points et si ses barres
+   s'accordent au moins autant avec Beat This!.
+5. **Changements de mesure entre chiffrages composés** : quand DuET prédit 6/8 puis 9/8, sa gravure lisible
+   unifie tout au chiffrage le plus fréquent (`duet/readable/meter.py`, branche « compound ») ; si ses barres
+   d'origine s'accordent mieux avec Beat This! (F +0,15, C au plus −0,4), on regrave en gardant les changements.
+6. **review.json** : point `meter:global-1` avec les notes F et C des barres actuelles et de chaque hypothèse, et la
+   marge de décision (haute priorité si DuET a été relancé, moyenne si des changements ont été gardés, basse si
+   une autre mesure est plausible sans marge suffisante). Détail dans `run.json`
+   (`steps.score.global_analysis.meter`).
+
+### 11.2 Armure
+
+Règle qui encadre `modulation` et `enharmonic`, sur les armures par mesure choisies pour toute la pièce
+(`keyfit.propose` encapsulé, DuET réorthographie ensuite les notes). Ordre :
+1. référence provisoire = armure majoritaire du **choix brut de DuET** ;
+2. règles v2, mais `modulation` ne remplace jamais une région durable (≥ 16 mesures) écrite dans cette
+   référence (paramètre `protect` de `keys.stabilize`), sauf si elle est voisine d'une quinte de l'armure
+   d'ouverture (passage à la dominante que la v2 retire à dessein : dans op. 14/2, DuET écrit ré majeur sur 47
+   mesures sur 63). Sans cette protection, sur Schubert D899/4 entier, `modulation` remplaçait la♭ majeur
+   (mesures 29-103) par sol♯ mineur puis toute la pièce passait en +3 ;
+3. référence finale = armure majoritaire après les règles v2, puis les trois corrections ci-dessous.
+   (Prendre la référence finale sur le choix brut dégradait 3 extraits de 30 s sur 12 : DuET y écrit
+   brièvement −3 au lieu de −4, −6 au lieu de +6, +5 au lieu de −4, ce que la v2 corrige déjà.)
+
+- **armure de référence** : celle qui couvre le plus de mesures (débuts et fins comptés double) ; le **mode**
+  (majeur ou mineur relatif) est décidé par corrélation avec les profils de Krumhansl-Kessler et de Temperley
+  (Kostka-Payne) sur l'histogramme des hauteurs de toute la pièce. Une première version prenait directement la
+  tonalité des profils : elle s'est trompée d'armure sur 3 extraits sur 12 (BWV 862, op. 53, op. 14/2) ;
+- **mineur homonyme** : une région dont les notes donnent (à 0,05 de corrélation près) le mineur de la tonique
+  d'une pièce en majeur, et qui couvre moins de la moitié de la pièce, prend l'armure du majeur (Schubert D899/4) ;
+- **enharmonie vers la référence** (±6 altérations au plus) ; **région non justifiée** : une région (autre
+  qu'une simple variante enharmonique) dont les notes ne corrèlent pas mieux (+0,05) avec sa propre armure
+  qu'avec la référence reprend la référence.
+
+### 11.3 Effet mesuré et recommandation
+
+Détail : `bench/results/rapport-v3.md` et `bench/results/global_avant_apres.md` (`bench/global_eval.py`).
+- **Œuvres propres** (10 extraits de 64-120 s du test de DuET) : aucune action, sorties identiques
+  (OMR-NED 0,599, chiffrage 6/10, armure 7/10 dans les deux cas).
+- **Œuvres vues** : op. 10/1 relancé en 3/4 (30 s : OMR-NED 0,795 → 0,596 ; 100 s : 0,689 → 0,483, 106 mesures
+  pour 104) ; S145/2 30 s : 34 → 29 mesures, OMR-NED 0,564 → 0,394 ; D899/4 entier : accord d'armure 0,27 → 0,68.
+  B30 : OMR-NED 0,418 → 0,387, mesures ±10 % 10 → 12/12.
+- **Audio dégradé** (banc C1) : pas de stabilisation de la mesure (aucune décision prise).
+- Surcoût : 0-4 s, plus la relance de DuET quand elle est décidée (12 s pour 30 s d'audio, 47 s pour 100 s).
+- **Recommandation : laisser l'option désactivée par défaut** (gains seulement sur des œuvres vues par DuET et
+  Beat This!, seuils calés sur elles). Candidat plus prometteur pour l'armure : la configuration des auteurs de
+  DuET (`key_switch=20`, `key_model_cost=0,025`), 7 → 9/10 armures justes sur les œuvres propres mais 11 → 10/12
+  sur B30 ; à confirmer. Suites : Explore This! et MusicTimeA2S (mesure), PSE (orthographe et armure).

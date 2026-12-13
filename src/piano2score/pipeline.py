@@ -87,7 +87,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         backend: str = "auto", device: str = "cpu", *, title: str | None = None,
         subtitle: str | None = None, composer: str | None = None, arranger: str | None = None,
         meta_url: str | None = None, chapters: str | None = None,
-        disabled_rules=()) -> dict:
+        disabled_rules=(), global_analysis: bool = False) -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -98,6 +98,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     title… / meta_url : métadonnées (meta_url : URL YouTube lue par oEmbed pour une source locale).
     chapters : fichier de chapitres (« m:ss Titre - Compositeur » par ligne).
     disabled_rules : règles de gravure à désactiver (voir polish.RULES).
+    global_analysis : mesure et armure décidées sur le morceau entier, ou sur chaque chapitre
+               (globalan.py) ; désactivé par défaut.
     """
     if stage not in STAGES:
         raise ValueError(f"stage doit être l'un de {STAGES}, pas {stage!r}")
@@ -117,6 +119,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                      "engrave": None}
     result: dict = {"source": source, "out_dir": str(out.resolve()), "stage": stage,
                     "files": {}, "steps": {}, "disabled_rules": sorted(disabled)}
+    if global_analysis:
+        result["global_analysis"] = True
     t_total = time.perf_counter()
     perf_mid = out / "performance.mid"
     audio_duration = None
@@ -222,7 +226,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         info, items = score.transcribe_score(perf_mid, out / "score.musicxml", out / "duet",
                                              meta.title, backend=backend, device=device,
                                              engraving_config=eng_cfg, disabled=disabled,
-                                             beat_info=beat_info)
+                                             beat_info=beat_info,
+                                             global_analysis=global_analysis)
         info["polish"] = polish.polish_musicxml(out / "score.musicxml", meta, disabled)
         review = items
         result["steps"]["score"] = info
@@ -246,7 +251,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
             info, items = score.transcribe_score(mid, xml, cdir / f"duet-{i:02d}", c.title,
                                                  backend=backend, device=device,
                                                  engraving_config=eng_cfg, disabled=disabled,
-                                                 beat_info=cbeats)
+                                                 beat_info=cbeats,
+                                                 global_analysis=global_analysis)
             cmeta = polish.Metadata(title=c.title, subtitle=f"{meta.title} ({i}/{len(chs)})",
                                     composer=c.composer, arranger=meta.arranger,
                                     performer=meta.performer, source_url=None)

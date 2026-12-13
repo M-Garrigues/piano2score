@@ -36,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--chapters", help="fichier de chapitres : une ligne « m:ss Titre - Compositeur »")
     ap.add_argument("--disable-rules", default="",
                     help=f"règles de gravure à désactiver, séparées par des virgules : {', '.join(RULES)}")
+    ap.add_argument("--global-analysis", action="store_true",
+                    help="mesure et armure décidées sur le morceau entier (ou chaque chapitre) : "
+                         "hypothèses de mesure notées sur toute la pièce (Beat This! + accents), "
+                         "DuET relancé avec le chiffrage gagnant ; armure de référence globale. "
+                         "Désactivé par défaut")
     args = ap.parse_args(argv)
     if not args.source and not args.midi:
         ap.error("donner une source (URL ou fichier) ou --midi")
@@ -47,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         res = run(args.source or args.midi, args.out, stage=args.stage, midi=args.midi,
                   backend=args.backend, device=args.device, title=args.title,
                   subtitle=args.subtitle, composer=args.composer, arranger=args.arranger,
-                  meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled)
+                  meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled,
+                  **({"global_analysis": True} if args.global_analysis else {}))
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1

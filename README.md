@@ -80,6 +80,8 @@ Deno est installé dans le venv par le paquet PyPI `deno` ; `yt-dlp[default]` ap
 #   meter      : contrôle de la mesure par Beat This! (sans elle, Beat This! ne tourne pas)
 #   modulation : pas de nouvelle armure pour une modulation passagère
 #   enharmonic : armure enharmonique lisible (fa♯ majeur plutôt que sol♭ majeur…)
+--global-analysis             # expérimental, désactivé par défaut : mesure et armure décidées sur
+                              # le morceau entier (ou chaque chapitre) ; voir docs/pipeline-rapport.md §11
 
 # indicateurs de lisibilité d'un MusicXML (lignes supplémentaires, tempos, liaisons…)
 .venv/bin/python -m piano2score.metrics out/x/score.musicxml
