@@ -57,7 +57,8 @@ def regions(keys):
     return out
 
 
-def stabilize(keys, bar_pitches, min_bars=MIN_BARS, min_gain=MIN_GAIN_PER_BAR, log=None):
+def stabilize(keys, bar_pitches, min_bars=MIN_BARS, min_gain=MIN_GAIN_PER_BAR, log=None,
+              protect=None, protect_min=16):
     """Retire les armures de modulations passagères (voir le docstring du module).
 
     De gauche à droite, chaque nouvelle armure doit se justifier face à l'armure en cours :
@@ -66,6 +67,8 @@ def stabilize(keys, bar_pitches, min_bars=MIN_BARS, min_gain=MIN_GAIN_PER_BAR, l
     une édition) et un gain d'altérations affichées d'au moins `min_gain` par mesure et
     supérieur au coût des deux changements. L'armure d'ouverture, elle, est remplacée par la
     suivante si elle ne se justifie pas face à elle (ouverture chromatique, Polonaise op. 53).
+    protect : armure de référence de la pièce (analyse globale) ; une région durable (au moins
+    `protect_min` mesures) dans cette armure n'est jamais remplacée.
     """
     keys = list(keys)
     if len(set(keys)) < 2:
@@ -84,7 +87,7 @@ def stabilize(keys, bar_pitches, min_bars=MIN_BARS, min_gain=MIN_GAIN_PER_BAR, l
     for i in range(1, len(regs)):
         lo, hi, k1 = regs[i]
         k0 = keys[lo - 1]
-        if k1 == k0:
+        if k1 == k0 or (k1 == protect and hi - lo + 1 >= protect_min):
             continue
         ok, gain = justified(lo, hi, k1, k0)
         if not ok:
@@ -97,6 +100,7 @@ def stabilize(keys, bar_pitches, min_bars=MIN_BARS, min_gain=MIN_GAIN_PER_BAR, l
         lo, hi, k1 = regs[0]
         k0 = regs[1][2]
         ok, gain = justified(lo, hi, k1, k0)
+        ok = ok or (k1 == protect and hi - lo + 1 >= protect_min)
         if not ok:
             keys[lo:hi + 1] = [k0] * (hi - lo + 1)
             if log is not None:
@@ -177,6 +181,8 @@ def patched_keyfit(disabled=frozenset(), log: dict | None = None):
             log.setdefault("calls", []).append(rec)
         return keys, C
 
+    propose.p2s_orig = orig          # analyse globale : accès au choix brut de DuET
+    propose.p2s_active = active
     keyfit.propose = propose
     try:
         yield
