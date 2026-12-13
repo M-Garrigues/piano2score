@@ -25,7 +25,7 @@ ASAP pièces entières (74 enregistrements) : F-mètre 0,318 vs 0,143 pour Piano
 84,0 (comparable, légèrement moins bon). Les ablations « sans coordonnée » dégradent le mètre.
 
 ## 5. Code, poids, licences
-Code **MIT** (LICENSE vérifié) ; points de contrôle (3 graines, ablations) en Release GitHub ; poids VirtuosoNet
+Code **MIT** (LICENSE vérifié) ; points de contrôle (3 graines, ablations) en Release GitHub, **sous CC BY-NC-SA 4.0** (LICENSE, vérifié le 13/12/2026 ; exigent mamba-ssm CUDA) ; poids VirtuosoNet
 téléchargés par script.
 
 ## 6. Limites avouées

@@ -69,6 +69,11 @@ Notre chaîne est appelée en sous-processus : `.venv/bin/p2s` (contrat : `p2s <
   `p2s` a besoin de `beat-this` dans `.venv` (dépendance du paquet).
 
 
+- **v4 (mesure robuste, `--meter-robust`)** : `bench/meter_v4.py diag|run|bars|eval|report`
+  (diagnostic Beat This!/Explore This!/DuET contre les premiers temps de référence, puis avant/après sur
+  les œuvres non vues, C1, C2 et B vu) ; `bars` et `run` dans `.venv`, `eval` et `report` dans
+  `.venv-bench`. Sorties : `data/bench_v4/`, `results/meter_v4_*.csv|md`, rapport `results/rapport-v4.md`.
+
 ## Banc C — conditions réelles
 
 Installation supplémentaire : `VIRTUAL_ENV=.venv-bench uv pip install librosa tabulate` (le piano droit
@@ -120,8 +125,10 @@ CC0 et les partitions **kern sont clonés automatiquement ; les partitions PDMX 
 - **OMR-NED** : `musicdiff` (détail `Default` = tous les symboles), plus une variante « notes et silences seulement ».
 - **MV2H** : conversion MusicXML → format texte MV2H par notre code (tempo fictif 120 noires/min, voix = (portée,
   voix MusicXML), hiérarchie métrique tirée du chiffrage, tonalité = armure en majeur), puis `mv2h.Main -a` (DTW).
-- **MUSTER** : non intégré — l'outil de référence (binaires C++ de Nakamura) n'est pas distribué sur PyPI/GitHub
-  sous une forme installable ici ; MV2H couvre les mêmes aspects (voix, valeurs, métrique).
+- **MUSTER** : `metrics.muster()` (enveloppe Python de TimFelixBeyer/amtevaluation, clonée dans
+  `data/tools/amtevaluation` et installée dans `.venv-bench` : `uv pip install -p .venv-bench/bin/python
+  data/tools/amtevaluation`) ; taux d'erreur en % (`muster_newmean` = hauteur, manquantes, en trop, attaques,
+  fins, voix). Utilisé par `meter_v4.py` ; insensible aux barres de mesure (alignement note à note).
 - **Vérifications de présentation** (`metrics.presentation`) : chiffrage et armure dominants corrects, nombre de mesures
   à ±10 %, deux portées, part de n-olets et de notes ≤ triple croche pas plus de 5 points au-dessus de la référence,
   altérations cohérentes avec l'armure, notes dans une portée plausible, accords jouables (≤ 19 demi-tons par

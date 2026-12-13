@@ -87,7 +87,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         backend: str = "auto", device: str = "cpu", *, title: str | None = None,
         subtitle: str | None = None, composer: str | None = None, arranger: str | None = None,
         meta_url: str | None = None, chapters: str | None = None,
-        disabled_rules=(), global_analysis: bool = False) -> dict:
+        disabled_rules=(), global_analysis: bool = False, meter_robust: bool = False) -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -100,6 +100,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     disabled_rules : règles de gravure à désactiver (voir polish.RULES).
     global_analysis : mesure et armure décidées sur le morceau entier, ou sur chaque chapitre
                (globalan.py) ; désactivé par défaut.
+    meter_robust : règle `meter` v4 (meter_robust.py) : second suiveur Explore This!, vote avec
+               abstention sur le niveau de pulsation, phase du premier temps ; désactivé par défaut.
     """
     if stage not in STAGES:
         raise ValueError(f"stage doit être l'un de {STAGES}, pas {stage!r}")
@@ -121,6 +123,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                     "files": {}, "steps": {}, "disabled_rules": sorted(disabled)}
     if global_analysis:
         result["global_analysis"] = True
+    if meter_robust:
+        result["meter_robust"] = True
     t_total = time.perf_counter()
     perf_mid = out / "performance.mid"
     audio_duration = None
@@ -211,9 +215,21 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         try:
             beat_info = beats.track(out / "audio.wav" if have_audio else None, pm=pm,
                                     device=device)
+            if meter_robust and have_audio:
+                from . import meter_robust as mr
+
+                if mr.available():
+                    try:
+                        beat_info["explore_this"] = mr.track_explore(out / "audio.wav", device=device)
+                    except Exception as exc:  # noqa: BLE001 — Beat This! seul
+                        beat_info["explore_this_error"] = f"{type(exc).__name__}: {exc}"
+                else:
+                    beat_info["explore_this_error"] = "paquet explore_this absent"
             (out / "beats.json").write_text(json.dumps(beat_info) + "\n", encoding="utf-8")
             result["files"]["beats"] = str(out / "beats.json")
-            result["steps"]["beats"] = {k: (len(v) if isinstance(v, list) else v)
+            result["steps"]["beats"] = {k: (len(v) if isinstance(v, list) else
+                                            {kk: (len(vv) if isinstance(vv, list) else vv)
+                                             for kk, vv in v.items()} if isinstance(v, dict) else v)
                                         for k, v in beat_info.items()}
         except Exception as exc:  # noqa: BLE001
             result["steps"]["beats"] = {"error": f"{type(exc).__name__}: {exc}"}
@@ -227,7 +243,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                                              meta.title, backend=backend, device=device,
                                              engraving_config=eng_cfg, disabled=disabled,
                                              beat_info=beat_info,
-                                             global_analysis=global_analysis)
+                                             global_analysis=global_analysis,
+                                             meter_robust=meter_robust)
         info["polish"] = polish.polish_musicxml(out / "score.musicxml", meta, disabled)
         review = items
         result["steps"]["score"] = info
@@ -252,7 +269,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                                                  backend=backend, device=device,
                                                  engraving_config=eng_cfg, disabled=disabled,
                                                  beat_info=cbeats,
-                                                 global_analysis=global_analysis)
+                                                 global_analysis=global_analysis,
+                                                 meter_robust=meter_robust)
             cmeta = polish.Metadata(title=c.title, subtitle=f"{meta.title} ({i}/{len(chs)})",
                                     composer=c.composer, arranger=meta.arranger,
                                     performer=meta.performer, source_url=None)

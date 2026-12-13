@@ -427,3 +427,63 @@ Détail : `bench/results/rapport-v3.md` et `bench/results/global_avant_apres.md`
   Beat This!, seuils calés sur elles). Candidat plus prometteur pour l'armure : la configuration des auteurs de
   DuET (`key_switch=20`, `key_model_cost=0,025`), 7 → 9/10 armures justes sur les œuvres propres mais 11 → 10/12
   sur B30 ; à confirmer. Suites : Explore This! et MusicTimeA2S (mesure), PSE (orthographe et armure).
+
+## 12. Décision de mesure robuste et phase du premier temps (option `--meter-robust`, v4, expérimentale)
+
+Défaut visé (banc C, `bench/results/rapport-C.md` §5 n° 1) : la règle `meter` v2 bascule d'un bloc sous audio
+dégradé (BWV 858 : +0,6 d'OMR-NED dans 7 conditions sur 11) et la phase de la barre n'est pas contrôlée
+(*Doctor Gradus* : 90 % de notes justes, OMR-NED 0,90). Code : `src/piano2score/meter_robust.py`, branché par
+`score._meter_pass_robust` à la place de `_meter_pass`. **Désactivé par défaut** : `p2s … --meter-robust` ou
+`pipeline.run(…, meter_robust=True)` ; sans l'option, sortie identique à la v3. Résultats :
+`bench/results/rapport-v4.md`.
+
+### 12.1 Diagnostic
+
+- La bascule n'est **pas une marge proche d'un seuil** : sur BWV 858, DuET écrit toujours la croche jouée en
+  noire ; Beat This! donne un temps de 1,04 s (r = 2,0 → correction) ou de 0,52 s (r = 1,0 → rien) selon la
+  condition, avec une régularité de 0,9-1,0 dans les deux cas. C'est un saut de niveau métrique du suiveur ;
+  seuil, marge ou hystérésis sur r n'y changent rien.
+- Un second suiveur, **Explore This!** (même équipe, grille de tatums → temps → mesure, MIT), se trompe
+  à peu près aussi souvent mais **pas sur les mêmes cas** (BWV 858 : bon niveau dans 6 conditions sur 9 contre
+  5 sur 12 pour Beat This!). Sur le rendu synthétique du MIDI transcrit, les deux suiveurs sont stables mais au
+  niveau de la croche : le niveau noté ne se lit pas dans les notes seules.
+- *Doctor Gradus* : niveau et nombre de mesures justes, mais DuET a perdu une croche au début : toutes les
+  barres ont une croche de retard.
+
+### 12.2 Méthode
+
+1. `beats.json` contient en plus `explore_this` (poids `final0`, décodage de Viterbi, transition 0,3 comme
+   l'article ; ≈ 1,9 s pour 30 s d'audio sur 2 fils ; téléchargés au premier appel, empreinte vérifiée).
+2. **Niveau** : chaque suiveur fiable (≥ 8 temps, régularité ≥ 0,6) vote « garder » (r à ×1,35 de 1) ou
+   « étirer ×1/r », poids = régularité. Étirement si poids(étirer) − poids(garder) ≥ 0,5 et propositions
+   concordantes (±20 %) ; facteur ramené au rapport simple le plus proche (1/3, 1/2, 2/3, 3/2, 2, 3) à ±6 %.
+   Le second passage DuET n'est gardé que s'il s'accorde mieux avec les suiveurs qui ont voté. En cas de
+   désaccord : partition de DuET gardée, point `meter` haute priorité avec l'étirement proposé.
+3. **Regroupement 2/4 ↔ 4/4** (règle v2 par suiveur) : appliqué si un suiveur le demande et qu'aucun suiveur
+   fiable dont les mesures s'accordent déjà avec DuET (±10 %) ne s'y oppose.
+4. **Phase** (mesure constante sur ≥ 90 % des mesures, ≥ 6 mesures) : pour chaque décalage g des barres à la
+   croche près, F = accord (F-mesure à 0,1 s) des barres avec les premiers temps de chaque suiveur (moyenne),
+   S = accent moyen des positions de barre (z-scores : note la plus grave, nombre d'attaques, durée la plus
+   longue, vélocité), relatif à la moyenne des décalages. Les barres sont déplacées (1re mesure en levée de
+   g noires, notes inchangées, regravure DuET) si F gagne ≥ 0,25 sans perte d'accent, ou si l'accent gagne
+   ≥ 1 écart-type sans perte de F ; sans premiers temps entendus, jamais. Idée reprise de MusicTimeA2S
+   (phase dans la mesure), dont le modèle n'est pas intégré (poids CC BY-NC-SA, mamba-ssm CUDA).
+5. `run.json` (`steps.score.meter.robust`) : votes, marges, notes de chaque décalage, temps des barres ;
+   `review.json` : points `meter:robust-*`.
+
+### 12.3 Effet mesuré et recommandation
+
+Mêmes entrées, avant = chaîne par défaut (`bench/meter_v4.py`) :
+
+| Groupe | n | OMR-NED ↓ | MV2H ↑ | Mesures ±10 % |
+|---|---|---|---|---|
+| Œuvres non vues par DuET | 14 | 0,592 → 0,591 | 0,836 → 0,840 | 9 → 9 |
+| C1 (smartphone fort, grande salle, piano droit, codec 128) | 24 | 0,697 → 0,639 | 0,832 → 0,848 | 10 → 12 |
+| C2 (enregistrements réels) | 8 | 0,513 → 0,432 | 0,845 → 0,855 | 4 → 5 |
+| B vu (contrôle) | 11 | 0,419 → 0,389 | 0,901 → 0,905 | 9 → 9 |
+
+Gains : *Doctor Gradus* 0,900 → 0,512 (phase), Nocturne B108 0,508 → 0,242 (regroupement), BWV 858 piano
+droit 0,836 → 0,210 et op. 14/2 grande salle 0,877 → 0,473 (vote). Une régression (op. 14/2 piano droit,
+phase, +0,10). BWV 858 reste faux sous smartphone fort et grande salle (les deux suiveurs prennent la croche).
+**Option gardée désactivée** : aucun gain sur les œuvres non vues en audio propre ; recommandée pour les
+prises réelles ou dégradées. Le pas de phase (croche) a été choisi après avoir vu *Doctor Gradus*.

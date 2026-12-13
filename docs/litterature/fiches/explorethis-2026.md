@@ -23,7 +23,7 @@ Continuité (CMLt) meilleure que les systèmes sans DBN ; F1 comparable à Beat 
 mesures non 4/4 et changeantes (T3). Valeurs ASAP non reportées ici (extraction ambiguë).
 
 ## 5. Code, poids, licences
-Code **MIT** (vérifié).
+Code **et poids MIT** (vérifié ; poids final0-2 et fold0-7, 78 Mo, cloud.cp.jku.at). Intégré en option `--meter-robust` (v4, `bench/results/rapport-v4.md`).
 
 ## 6. Limites avouées
 Nombre de temps par mesure borné ; mètres changeants difficiles.

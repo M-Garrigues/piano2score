@@ -183,6 +183,23 @@ def score_to_mv2h(xml, out_txt: Path) -> None:
     out_txt.write_text("\n".join(lines) + "\n")
 
 
+def muster(est_xml, ref_xml) -> dict:
+    """MUSTER (Nakamura et al. 2018 ; Hiramatsu et al. 2021), enveloppe Python de
+    TimFelixBeyer/amtevaluation (`import muster`, installé dans .venv-bench depuis
+    data/tools/amtevaluation). Taux d'erreur en % (plus bas = mieux) ; `muster_newmean` =
+    moyenne hauteur, manquantes, en trop, attaques, fins et voix."""
+    from muster import muster as _m
+    try:
+        r = _m(str(est_xml), str(ref_xml))
+    except Exception as e:  # noqa: BLE001
+        return {"muster_newmean": None, "muster_error": repr(e)[:200]}
+    keep = {"MeanER": "muster_mean", "NewMeanER": "muster_newmean", "PitchER": "muster_pitch",
+            "MissRate": "muster_miss", "ExtraRate": "muster_extra", "OnsetER": "muster_onset",
+            "OffsetER": "muster_offset", "VoiceER": "muster_voice", "ScaleErr": "muster_scale",
+            "HandER": "muster_hand"}
+    return {v: (float(r[k]) if r.get(k) is not None else None) for k, v in keep.items()}
+
+
 def mv2h(est_xml, ref_xml, timeout: int = 240) -> dict:
     with tempfile.TemporaryDirectory() as td:
         g, t = Path(td) / "gt.txt", Path(td) / "tr.txt"

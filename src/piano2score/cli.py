@@ -41,6 +41,11 @@ def main(argv: list[str] | None = None) -> int:
                          "hypothèses de mesure notées sur toute la pièce (Beat This! + accents), "
                          "DuET relancé avec le chiffrage gagnant ; armure de référence globale. "
                          "Désactivé par défaut")
+    ap.add_argument("--meter-robust", action="store_true",
+                    help="règle de mesure v4 (expérimentale) : second suiveur de temps Explore This! "
+                         "(poids MIT téléchargés au 1er appel, 78 Mo), vote avec abstention sur le "
+                         "niveau de pulsation et le regroupement, phase du premier temps (levée). "
+                         "Désactivé par défaut")
     args = ap.parse_args(argv)
     if not args.source and not args.midi:
         ap.error("donner une source (URL ou fichier) ou --midi")
@@ -53,7 +58,8 @@ def main(argv: list[str] | None = None) -> int:
                   backend=args.backend, device=args.device, title=args.title,
                   subtitle=args.subtitle, composer=args.composer, arranger=args.arranger,
                   meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled,
-                  **({"global_analysis": True} if args.global_analysis else {}))
+                  **({"global_analysis": True} if args.global_analysis else {}),
+                  **({"meter_robust": True} if args.meter_robust else {}))
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1

@@ -131,6 +131,103 @@ def _meter_pass(model, perf_mid: Path, work: Path, title: str, cfg: dict | None,
     return final, info, meter.review_items(a, actions)
 
 
+def _meter_pass_robust(model, perf_mid: Path, work: Path, title: str, cfg: dict | None,
+                       disabled, beat_info: dict, keylog: dict | None = None,
+                       global_analysis: bool = False, glog: dict | None = None
+                       ) -> tuple[Path, dict, list]:
+    """Règle `meter` v4 (option meter_robust, meter_robust.py) : vote Beat This! + Explore This!
+    avec abstention pour le niveau et le regroupement, puis phase du premier temps."""
+    import pandas as pd
+    from duet.engraving import write_readable_musicxml
+    from duet.midi import read_performance_midi
+
+    from . import meter
+    from . import meter_robust as mr
+
+    trackers = {"beat_this": {k: v for k, v in beat_info.items() if k != "explore_this"}}
+    if beat_info.get("explore_this"):
+        trackers["explore_this"] = beat_info["explore_this"]
+
+    def scaled(f):
+        return {n: {**t, "beats": [x * f for x in t["beats"]],
+                    "downbeats": [x * f for x in t["downbeats"]]} for n, t in trackers.items()}
+
+    data = read_performance_midi(perf_mid)
+    an = {n: meter.analyse(work, data["ref_onset"], t) for n, t in trackers.items()}
+    lv = mr.level_votes(an)
+    info: dict = {"first_pass": dict(an["beat_this"]),
+                  "robust": {"trackers": list(trackers), "first_pass": an, "level": lv}}
+    actions: list[str] = []
+    final, final_mid, f_used = work, perf_mid, 1.0
+    f = lv.get("factor")
+    if f:
+        sdir = work / "stretch"
+        smid = work / "performance.stretched.mid"
+        meter.stretch_midi(perf_mid, smid, f)
+        with _keys_ctx(disabled, keylog, global_analysis, glog):
+            rep2 = model.transcribe(str(smid), str(sdir), title=title, engraving_config=cfg or None)
+        sdata = read_performance_midi(smid)
+        an2 = {n: meter.analyse(sdir, sdata["ref_onset"], t, scale=f) for n, t in scaled(f).items()}
+        info["stretch"] = {"factor": f, "analysis": an2["beat_this"], "analyses": an2}
+        if mr.better_multi(an2, an):
+            an2["beat_this"]["ratio_before"] = an["beat_this"].get("ratio")
+            an = an2
+            final, final_mid, f_used = sdir, smid, f
+            actions.append(f"stretch x{f:g}")
+            info["stretch"]["accepted"] = True
+            info["engraving"] = (rep2 or {}).get("engraving")
+        else:
+            info["stretch"]["accepted"] = False
+    fdata = read_performance_midi(final_mid)
+    plan, rdet = mr.regroup_vote(an)
+    info["robust"]["regroup"] = rdet
+    sc = _load_score_npz(final)
+    q_of, (t0, t1), z = meter.time_to_quarter(final, fdata["ref_onset"])
+    if plan:
+        dbq = q_of(np.asarray(beat_info["downbeats"]) * f_used)
+        sc = meter.regroup_score(sc, plan, dbq)
+        actions.append(plan)
+        info["regroup"] = plan
+    # phase du premier temps
+    tt = np.linspace(t0, t1, 20000)
+    qq = q_of(tt)
+
+    def sec_of_q(q):
+        return np.interp(np.asarray(q, float), qq, tt) / f_used
+    rec = json.loads((final / "notes.json").read_text())
+    vel = np.asarray(fdata["ref_vel"], float)[[r["input_id"] for r in rec]]
+    ph = mr.phase_decision(sc, sec_of_q, vel,
+                           {n: np.asarray(t["downbeats"], float) for n, t in trackers.items()},
+                           (t0 / f_used, t1 / f_used))
+    info["robust"]["phase"] = {k: v for k, v in ph.items() if k != "candidates"}
+    info["robust"]["phase"]["candidates"] = [
+        {k: c[k] for k in ("shift", "S", "Dm")} for c in ph.get("candidates", [])]
+    if ph.get("status") == "déplacer":
+        sc = mr.rephase_score(sc, ph["g"], ph["bar_quarters"], ph["meter"])
+        actions.append(f"phase+{ph['shift']:g}")
+    if plan or ph.get("status") == "déplacer":
+        (final / "score.musicxml").replace(final / "score.before-regroup.musicxml")
+        with _keys_ctx(disabled, keylog, global_analysis, glog):
+            info["engraving"] = write_readable_musicxml(sc, fdata, pd.read_csv(final / "frames.csv"),
+                                                        final / "score.musicxml", title=title,
+                                                        cfg=cfg or None)
+    info["robust"]["bars_s"] = [round(float(x), 4) for x in sec_of_q(sc.bar_starts)]
+    if f_used != 1.0:
+        info["tempo_marks_rescaled"] = meter.rescale_tempo_xml(final / "score.musicxml", f_used)
+        summ = (info.get("engraving") or {}).get("summary") or {}
+        if isinstance(summ.get("tempo"), (int, float)):
+            summ["tempo"] = round(summ["tempo"] * f_used)
+    a = an["beat_this"]
+    info["final"] = a
+    info["actions"] = actions
+    info["f_used"] = f_used
+    info["final_mid"] = str(final_mid)
+    items = meter.review_items(a, [x for x in actions if not x.startswith("phase")])
+    items = [it for it in items if not (lv["status"] == "désaccord" and "Pulsation incertaine" in it["question"])]
+    items[:0] = mr.review_items(lv, ph, len(items))
+    return final, info, items
+
+
 def _global_meter_pass(model, perf_mid: Path, work: Path, final: Path, f_used: float,
                        regroup: str | None, title: str, cfg: dict | None, disabled,
                        beat_info: dict, keylog: dict, glog: dict, engraving: dict | None
@@ -246,7 +343,8 @@ def _global_meter_pass(model, perf_mid: Path, work: Path, final: Path, f_used: f
 
 def _run_duet(perf_mid: Path, work: Path, dest_xml: Path, title: str, device: str,
               engraving_config: dict | None = None, disabled=frozenset(),
-              beat_info: dict | None = None, global_analysis: bool = False) -> dict:
+              beat_info: dict | None = None, global_analysis: bool = False,
+              meter_robust: bool = False) -> dict:
     model = _load_duet(device)
     if work.exists():
         shutil.rmtree(work)
@@ -259,9 +357,10 @@ def _run_duet(perf_mid: Path, work: Path, dest_xml: Path, title: str, device: st
     global_info, global_review = None, []
     if "meter" not in disabled and beat_info is not None:
         try:
-            final, meter_info, meter_review = _meter_pass(model, perf_mid, work, title,
-                                                          engraving_config, disabled, beat_info,
-                                                          keylog, global_analysis, glog)
+            mpass = _meter_pass_robust if meter_robust else _meter_pass
+            final, meter_info, meter_review = mpass(model, perf_mid, work, title,
+                                                    engraving_config, disabled, beat_info,
+                                                    keylog, global_analysis, glog)
         except Exception as exc:  # noqa: BLE001 — le premier passage DuET reste valable
             meter_info = {"error": f"{type(exc).__name__}: {exc}",
                           "traceback": traceback.format_exc(limit=5)}
@@ -437,7 +536,8 @@ def transcribe_score(perf_mid: Path, dest_xml: Path, work_dir: Path, title: str,
                      backend: str = "auto", device: str = "cpu",
                      engraving_config: dict | None = None, disabled=frozenset(),
                      beat_info: dict | None = None,
-                     global_analysis: bool = False) -> tuple[dict, list]:
+                     global_analysis: bool = False,
+                     meter_robust: bool = False) -> tuple[dict, list]:
     """MIDI de jeu -> dest_xml (MusicXML brut du moteur). Renvoie (infos, points à relire).
 
     backend : auto (DuET puis repli music21) | duet | music21.
@@ -445,13 +545,15 @@ def transcribe_score(perf_mid: Path, dest_xml: Path, work_dir: Path, title: str,
     beat_info : temps Beat This! (beats.track) pour la règle `meter`, temps du MIDI donné.
     global_analysis : mesure et armure décidées sur le morceau entier (globalan.py) ;
         désactivé par défaut.
+    meter_robust : règle `meter` v4 (meter_robust.py : Beat This! + Explore This!, abstention,
+        phase du premier temps) ; désactivé par défaut.
     """
     info: dict = {}
     errors = []
     if backend in ("auto", "duet"):
         try:
             info = _run_duet(perf_mid, work_dir, dest_xml, title, device, engraving_config,
-                             disabled, beat_info, global_analysis)
+                             disabled, beat_info, global_analysis, meter_robust)
         except Exception as exc:  # noqa: BLE001
             errors.append({"backend": "duet", "error": f"{type(exc).__name__}: {exc}",
                            "traceback": traceback.format_exc(limit=5)})

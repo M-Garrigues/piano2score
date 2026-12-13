@@ -115,5 +115,8 @@ def track(audio_path: Path | None = None, pm=None, device: str = "cpu",
 def window(beat_info: dict, start: float, end: float) -> dict:
     """Restriction (et remise à zéro) des temps à [start, end[ (chapitres)."""
     sel = lambda xs: [round(x - start, 4) for x in xs if start <= x < end]  # noqa: E731
-    return {**beat_info, "beats": sel(beat_info["beats"]), "downbeats": sel(beat_info["downbeats"]),
-            "offset": start}
+    res = {**beat_info, "beats": sel(beat_info["beats"]), "downbeats": sel(beat_info["downbeats"]),
+           "offset": start}
+    if isinstance(beat_info.get("explore_this"), dict):      # second suiveur (--meter-robust)
+        res["explore_this"] = window(beat_info["explore_this"], start, end)
+    return res
