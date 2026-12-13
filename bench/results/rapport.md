@@ -170,8 +170,9 @@ modèles en cache disque) : un extrait de 60 s (Bach) et une pièce entière de 
 - **Données « faciles »** : piano Disklavier enregistré proprement (MAESTRO). Le banc C (vidéos réelles) reste à faire ;
   les chiffres d'audio réel seront plus bas.
 - **Possibles fuites d'entraînement** : les poids de Transkun, DuET et Rubato ont été entraînés sur MAESTRO/ASAP ;
-  on a choisi le split test de MAESTRO, mais on ne peut pas vérifier que DuET et Rubato n'ont jamais vu ces partitions
-  ASAP.
+  on a choisi le split test de MAESTRO. *Erratum* : Rubato exclut les enregistrements de test ASAP et n'a pas vu le
+  banc B ; DuET (11 pièces sur 12) et Beat This! (`final0`) l'ont vu. La comparaison avec Rubato est donc biaisée en
+  notre faveur (cf. `docs/litterature/bilan.md` §7 et `rapport-C.md`).
 - **Métriques** : la conversion MusicXML → MV2H est notre code (tempo fictif, tonalité = armure en majeur) ; MV2H non
   calculé sur Liszt (délai DTW) ; MUSTER non intégré (outil non disponible sous forme installable) ; les vérifications
   de présentation sont des heuristiques (seuils relatifs à la référence). OMR-NED de `musicdiff` compte aussi

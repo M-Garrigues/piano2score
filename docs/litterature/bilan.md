@@ -200,6 +200,9 @@ Impact : 1 = qualité de transcription, 2 = qualité de présentation, 3 = vites
 
 ## 7. Erreurs ou affirmations douteuses dans nos documents
 
+> Corrigées le 13/12/2026 dans les documents concernés (errata), sauf les lignes « NV ».
+
+
 | Document | Affirmation | Constat | Statut |
 |---|---|---|---|
 | `docs/recherche/01-audio-vers-midi.md` l. 73 et 291 | arXiv 2607.28876 = étude de robustesse (Transkun le plus robuste) | 2607.28876 est *Learning to Predict Performance-induced Emotion Differences in Classical Piano Music* ; la vraie source de l'affirmation n'est pas retrouvée | **Erreur de référence** ; affirmation NV |

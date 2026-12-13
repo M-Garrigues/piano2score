@@ -221,8 +221,8 @@ chiffrage (macro-F1) 44,0, armure 30,9. Le classique reste mal résolu sur le pl
 | Bach BWV 862, BWV 858 ; Beethoven 5-1, 16-1 ; Chopin op. 10/12, op. 53 ; Debussy *Pour le piano* 1 ; Liszt S145/2 ; Rachmaninov op. 23/6 ; Schubert D899/4 ; Schumann Toccata | 54, 20, 129, 90, 180, 223, 255, 325, 401, 421, 474/475 | **Non** | dans le train (ou la val., 50 lignes) de DuET, sauf rattachement improbable à un groupe de test par similarité. **Mêmes interprétations, même partition.** Note : la colonne `split = test` d'ACPAS est le partage MAESTRO/PM2S, pas celui de DuET |
 
 Conséquences :
-- les écarts de qualité absolus de DuET sur le banc B sont optimistes ; **la comparaison avec Rubato est biaisée**
-  (Rubato a lui aussi pu voir ASAP, cf. rapport v1 §7) ;
+- les écarts de qualité absolus de DuET sur le banc B sont optimistes ; **la comparaison avec Rubato est biaisée
+  en notre faveur** (Rubato exclut le test ASAP et n'a pas vu le banc B ; DuET, si) ;
 - les gains relatifs de nos règles restent indicatifs, mais `DUPLE_SPLIT_BPM` (calé sur 3 cas, `meter.py:41`) et
   les seuils de `keys.py` ont été réglés sur des sorties d'un modèle qui avait vu ces partitions ;
 - **pour un banc propre côté DuET**, prendre les œuvres de test de MIDI2ScoreTransformer qui ont un audio MAESTRO :

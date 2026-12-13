@@ -49,7 +49,7 @@ Les F1 portent sur MAESTRO v3 test sauf mention contraire. Le temps « 3 min » 
 | **Aria-AMT** (EleutherAI, 2024-2025) | ~97–98,9 ⚠️ (« note accuracy » 98,86 dans le tableau 7 d'Aria-MIDI) | ~84 ⚠️ | ❓ | 91,78 ⚠️ (meilleure généralisation que Kong selon les auteurs) | Oui (tokens pédale) ⚠️ | lent (seq2seq de type Whisper-medium) ❓ | ~10–30 s estimés ❓ ; options `-compile` et `-q8` (int8 seulement sur GPU BF16) | `git clone` + `pip install -e .`, **Python 3.11** | Non | Apache-2.0 ✅ | **Non précisée** ❓ (poids sur GCS ou HF) | Synthétique (MIDI rendu) puis fine-tuning MAESTRO | 61 commits ; utilisé pour Aria-MIDI (ICLR 2025, environ 1,2 M de fichiers) |
 | **MuScriptor** (Kyutai + Mirelo, 07/2026) | ❓ (non publié sur MAESTRO) | ❓ | ❓ | ❓ | ❓ | `small` utilisable sur CPU | `large` (1,4 Md de params) demande un GPU | `pip install muscriptor`, Python 3.10–3.12 ; sortie MusicXML/PDF via MuseScore 4 | ❓ | MIT ✅ | **CC BY-NC 4.0** ✅ | 11 000 h réelles + synthétique | Très actif (2026) |
 | **Harmonica** (BandLab, arXiv 09/2026) | ❓ | ❓ | ❓ | moins bon que HPPNet sur MAPS ⚠️ | ❓ | « nano » : ~1 600× TR ; 7× TR sur CPU d'iPhone (ONNX) ⚠️ | — | Pas de code officiel (implémentation non officielle + `harmonica-amt`) | ONNX (selon le papier) | — | — | Multi-sources | Soumis à ICASSP 2027 |
-| **Rubato** (Tamer et al., arXiv 05/2026) — audio → **partition** | 97,0 « note F1 » ⚠️ (contre 98,3 « Tkun ») | — | — | — | ❓ | ❓ | ❓ | ❓ (code ou poids non confirmés) | — | ❓ | ❓ | ❓ | Récent |
+| **Rubato** (Tamer et al., arXiv 05/2026) — audio → **partition** | 97,0 « note F1 » ⚠️ (contre 98,3 « Tkun ») | — | — | — | ❓ | ❓ | ❓ | code et poids publiés (nctamer/rubato-transcription, AGPL-3.0) | — | ❓ | ❓ | ❓ | Récent |
 | **PianoPoet** (arXiv 12/2026) | 97,94 ⚠️ (meilleur autorégressif ; 98,36 pour le meilleur discriminatif) | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ | ❓ | — | ❓ | ❓ | MAESTRO + 590 h synthétiques d'Aria-MIDI | Papier de quelques jours |
 
 **Lecture rapide.** Sur MAESTRO, le plafond est atteint : tout ce qui est récent se situe entre 97 et 98,4 en onset F1. **Les écarts qui comptent sont ailleurs :**
@@ -70,7 +70,7 @@ Les F1 portent sur MAESTRO v3 test sauf mention contraire. Le temps « 3 min » 
   - MAPS (V2 Aug) : 92,2 en onset, contre 88,5 sans augmentation. C'est la preuve directe que l'augmentation aide hors distribution.
 - **Point fin pour la partition.** Le checkpoint installé par défaut via pip est « **V2 No Pedal Ext** » : il est fine-tuné depuis V2 Aug et produit des offsets au **relâchement de la touche**, pas à la fin de la pédale. Pour une partition, c'est la bonne convention : une note pédalée reste écrite avec sa durée « au doigt ». La pédale est sortie séparément (CC64). Son onset+offset de 81,5 vient seulement de ce changement de convention et ne signale pas une régression.
 - **Robustesse.**
-  - Un papier de 2026 (arXiv 2607.28876) compare 4 modèles, dont Kong et Transkun, sur ASAP avec bruit, réverbération et bruit+réverbération. Il conclut que **Transkun est le plus robuste « dans presque toutes les mesures »** ⚠️ (tableau détaillé non publié).
+  - *Erratum* : une version antérieure attribuait à arXiv 2607.28876 une étude de robustesse (Transkun le plus robuste sous bruit et réverbération). Ce papier traite en réalité d'émotions en interprétation ; la source de l'affirmation n'est pas retrouvée (non vérifié). Notre banc C1 mesure directement la robustesse de Transkun : −0,04 F1 attaques en grande salle, −0,06 au smartphone fort.
   - Gangqinpu (arXiv 2610.34694, 2026) a choisi Transkun V2 pour transcrire **1 007 h d'audio piano issu du web** (pop, jazz, classique). C'est un cas d'usage très proche du nôtre.
   - Dans « Phase-Based Onset Enhancement » (2026), sur le trio MAESTRO v2, Transkun_Aug dépasse nettement YourMT3+ en onset+offset+vélocité.
 - **Vitesse.**
@@ -115,7 +115,7 @@ Les F1 portent sur MAESTRO v3 test sauf mention contraire. Le temps « 3 min » 
 - Encodeur-décodeur de type Whisper (« medium-double »). Il est **pré-entraîné sur un grand corpus de MIDI synthétisés en audio** (plusieurs timbres et conditions), puis fine-tuné sur MAESTRO. Les auteurs mettent en avant la **robustesse aux timbres et à la qualité d'enregistrement**. Ils proposent une métrique de type DTW pour l'évaluation hors distribution.
 - Il a servi à transcrire **Aria-MIDI** (ICLR 2025) : environ 1,19 M de fichiers et environ 100 000 h de piano, **audio collecté sur YouTube**. C'est exactement notre distribution cible.
 - **Scores.** Le tableau 7 d'Aria-MIDI donnerait 98,86 sur MAESTRO et 91,78 sur MAPS en « note accuracy » ⚠️ (métrique exacte non confirmée). Le rapport technique donne environ 0,97 en onset ⚠️.
-- **Dual Evaluation** (arXiv 2608.04511, 2026) teste 8 modèles audio→MIDI combinés à 3 convertisseurs MIDI→partition : MT3, ISMIR21, ISMIR22 small et base, Basic Pitch, ByteDance/Kong, Transkun, Aria-AMT. La combinaison **Aria-AMT + MIDI2ScoreTransformer** y ressort comme le candidat qui privilégie la similarité de notation, avec une partition « propre et lisible » ⚠️ (classement chiffré non lu). Le même papier montre que **c'est surtout le convertisseur MIDI→partition qui détermine le compromis lisibilité / fidélité**.
+- **Dual Evaluation** (arXiv 2608.04511, 2026) teste 8 modèles audio→MIDI combinés à 3 convertisseurs MIDI→partition : MT3, ISMIR21, ISMIR22 small et base, Basic Pitch, ByteDance/Kong, Transkun, Aria-AMT. La meilleure chaîne modulaire en notation y est **Transkun + MIDI2ScoreTransformer (OMR-NED 86,61)** ; Aria-AMT + M2ST n'est que l'exemple de la figure 1 (erratum, cf. `docs/litterature/fiches/dualeval-2026.md`). Le même papier montre que **c'est surtout le convertisseur MIDI→partition qui détermine le compromis lisibilité / fidélité**.
 - **Inconvénients.** Python 3.11 obligatoire, installation depuis git. **Licence des poids non précisée.** Le pré-entraînement synthétique est « propre », mais le fine-tuning utilise MAESTRO. Le modèle est autorégressif, donc risque d'hallucinations ou d'omissions sur des passages hors distribution. Il est lent sur CPU. Aucun export ONNX.
 - **À benchmarker** contre Transkun sur nos propres extraits YouTube.
 
@@ -250,7 +250,7 @@ C'est le plan B naturel si la portabilité Rust devient prioritaire, ou si Trans
 - **Banc d'essai interne.** 15 à 20 extraits YouTube de 30 à 60 s, variés : concert, smartphone, salon réverbérant, piano droit désaccordé, piano numérique, tutoriel Synthesia. Mesurer l'onset F1 sur quelques extraits annotés à la main (ou alignés sur une partition connue), la **cohérence entre versions** sur plusieurs interprétations d'une même pièce, et surtout **la lisibilité de la partition finale** après l'étape MIDI→partition. Dual Evaluation montre que le classement change selon le convertisseur.
 
 ### Veille / V2
-- **Rubato (2026)** : audio → partition de bout en bout. S'il devient disponible, il pourrait remplacer les étapes 2 et 3 du pipeline.
+- **Rubato (2026)** : audio → partition de bout en bout. Code et poids publiés (AGPL-3.0) ; il pourrait remplacer les étapes 2 et 3 du pipeline.
 - **MuScriptor** pour le multi-instruments (critère 4), en usage non commercial uniquement.
 - **Harmonica** pour un mode ultra-rapide ou embarqué.
 
@@ -288,7 +288,6 @@ C'est le plan B naturel si la portabilité Rust devient prioritaire, ou si Trans
 - Gangqinpu (2026, transcrit avec Transkun V2) : https://arxiv.org/abs/2610.34694 — https://github.com/wei-zeng98/gangqinpu
 - Edwards et al., « A Data-Driven Analysis of Robust Automatic Piano Transcription » (IEEE SPL 2024) : https://arxiv.org/abs/2402.01424 — checkpoint : https://zenodo.org/records/10610212
 - Kim & Lerch, « Towards Robust Transcription: Exploring Noise Injection Strategies » (2024) : https://arxiv.org/abs/2410.14122
-- Robustesse de la vélocité (Transkun le plus robuste, 2026) : https://arxiv.org/abs/2607.28876
 - Mobile-AMT (EUSIPCO 2024) : https://eurasip.org/Proceedings/Eusipco/Eusipco2024/pdfs/0000036.pdf
 - Hu et al., Minimum Latency Real-Time Piano Transcription (ISMIR 2025) : https://arxiv.org/abs/2509.07586 — https://ismir2025program.ismir.net/poster_339.html
 - PianoVAM (ISMIR 2025) : https://arxiv.org/abs/2509.08800

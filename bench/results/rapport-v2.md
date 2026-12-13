@@ -128,3 +128,6 @@ d'OMR-NED) : les trois restent activées par défaut.
   Temps (`--midi` + audio, machine au calme, Beat This! sur 4 fils) : 217,6 s contre 194,5 s en v2 (Beat This! 18,9 s,
   décodage audio 0,9 s, second passage DuET du chapitre 5 ≈ 4 s).
   4 points `meter` (2 de haute priorité : chapitre 3, pulsation douteuse non corrigée ; chapitre 5, correction).
+
+
+> *Note ultérieure* : le checkpoint Beat This! `final0` a été entraîné sur des données incluant ASAP, et DuET a vu 11 des 12 pièces du banc B. Les gains de chiffrage ci-dessus sont donc optimistes ; voir `rapport-C.md` (œuvres non vues : OMR-NED 0,573 contre 0,419) et `rapport-v3.md`.
