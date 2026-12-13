@@ -2,8 +2,8 @@
 
 Mesure, dans l'ordre de priorité : 1) la qualité de transcription des notes, 2) la qualité de la
 partition (contenu et présentation), 3) la vitesse. Protocole : `docs/recherche/03-existant-ingestion-evaluation.md` §3.4.
-Résultats commentés : [`results/rapport.md`](results/rapport.md) (v1) et [`results/rapport-v2.md`](results/rapport-v2.md)
-(v2 : mesure et armure, avant / après) ; tableaux bruts : `results/tableaux.md`, `results/*.csv`,
+Résultats commentés : [`results/rapport.md`](results/rapport.md) (v1), [`results/rapport-v2.md`](results/rapport-v2.md)
+(v2 : mesure et armure, avant / après) et [`results/rapport-C.md`](results/rapport-C.md) (banc C, conditions réelles) ; tableaux bruts : `results/tableaux.md`, `results/*.csv`,
 `results/avant_apres_v2.md` ; chiffres d'origine de la v1 : `results/v1/`.
 
 | Banc | Données | Systèmes | Métriques |
@@ -11,14 +11,17 @@ Résultats commentés : [`results/rapport.md`](results/rapport.md) (v1) et [`res
 | A — notes | MAESTRO v3, split test : 60 premières s de 10 pièces (un compositeur chacune) | `p2s --stage midi`, Rubato (mode `midi`) | `mir_eval` F1 attaque, attaque+fin, attaque+fin+vélocité |
 | B — partition | 12 œuvres ASAP dont l'audio est dans le split test MAESTRO ; extraits ≈ 30 s coupés sur une barre de mesure (annotations ASAP) | niveau ii (audio) : `p2s`, Rubato (mode `score`) ; niveau i (MIDI de jeu de référence) : `p2s --midi`, import MIDI naïf music21 | OMR-NED (`musicdiff`), MV2H (Java, non aligné), 10 vérifications de présentation, F1 notes sur l'extrait |
 | D — vitesse | exécutions des bancs A et B | idem | RTF par étape (`timings.json`), temps total du processus, pic de RSS |
-| C — vidéos réelles | _à faire_ | | |
+| C1 — audio dégradé | extraits A et B + 11 dégradations reproductibles (codecs Opus/AAC, réverbération, micro de téléphone, désaccord, piano droit échantillonné, combinaison) | `p2s` (chaîne complète) | mêmes métriques que A et B, écart apparié à l'audio propre |
+| C2 — enregistrements réels | 12 enregistrements acoustiques sous licence libre (Wikimedia Commons, Musopen/archive.org), partitions **kern / PDMX ; manifeste `c2_manifest.json` | `p2s` | OMR-NED, MV2H, vérifications, F1 d'attaques approché (partition alignée par DTW) |
+| C3 — évaluation humaine | cas réels sans vérité (medley Mass Effect, local) + étalonnage C2 | `p2s` | grille 1–5 (justesse, rythme, lisibilité, mains, globale), `c3_eval_humaine/` |
 
 ## Installation (une fois)
 
 ```bash
 cd /home/user/piano2score
 uv venv -p 3.11 .venv-bench
-VIRTUAL_ENV=.venv-bench uv pip install mir_eval remotezip pretty_midi music21 musicdiff partitura psutil pandas numpy soundfile
+VIRTUAL_ENV=.venv-bench uv pip install mir_eval remotezip pretty_midi music21 musicdiff partitura psutil pandas numpy soundfile \
+  librosa tabulate   # les deux derniers : banc C
 
 # MV2H (Java) et données
 mkdir -p data/tools && git clone --depth 1 https://github.com/apmcleod/MV2H.git data/tools/MV2H && make -C data/tools/MV2H
@@ -65,6 +68,41 @@ Notre chaîne est appelée en sous-processus : `.venv/bin/p2s` (contrat : `p2s <
   `results/avant_apres_v2.md`. Les sorties du banc v1 sont gardées dans `data/bench_runs/p2s_v1/` (système `p2s_v1`).
   `p2s` a besoin de `beat-this` dans `.venv` (dépendance du paquet).
 
+
+## Banc C — conditions réelles
+
+Installation supplémentaire : `VIRTUAL_ENV=.venv-bench uv pip install librosa tabulate` (le piano droit
+CC0 et les partitions **kern sont clonés automatiquement ; les partitions PDMX sont extraites en flux du
+`mxl.tar.gz` de Zenodo, 1,9 Go lus, ≈ 5 Mo gardés).
+
+```bash
+.venv-bench/bin/python bench/run.py C                                  # C1 + C2 : préparation, p2s, éval, tableaux
+.venv-bench/bin/python bench/run.py C --part c1 --step prepare         # audios dégradés seulement
+.venv-bench/bin/python bench/run.py C --part c1 --conditions clean,reverb_hall --step systems
+.venv-bench/bin/python bench/run.py C --step report                    # results/tableaux_C.md
+.venv-bench/bin/python bench/c2_validate_align.py                      # contrôle de l'alignement C2 sur le banc B
+.venv-bench/bin/python bench/c3_kit.py pack --session S01 --avec-references   # session d'évaluation humaine
+.venv-bench/bin/python bench/c3_kit.py agrege --session S01
+```
+
+- **C1** (`c1.py`, `degrade.py`, `sfz_render.py`) : conditions définies dans `degrade.CONDITIONS` (graines
+  dérivées du nom de condition et d'extrait, RI synthétiques, codecs ffmpeg dont la version est consignée dans
+  `results/c1_conditions.json`, SHA-256 de chaque audio dans `results/c1_audio_sha256.csv`). Le désaccord est
+  une variation de vitesse : le MIDI de référence est recalé du même facteur (vérité exacte). Le « piano droit »
+  rejoue le MIDI de référence avec les échantillons FreePats *Upright Piano KW* (CC0). 300 exécutions p2s
+  (12 conditions × 25 extraits : 10 A, 12 B et 3 œuvres du test de DuET `T01–T03`, ajoutées contre la fuite
+  d'entraînement ; ≈ 1 à 2 min chacune sur 4 CPU, 2 en parallèle, `BENCH_C_WORKERS`).
+- **C2** (`c2.py`, manifeste `c2_manifest.json`) : URL, licence, SHA-1 de chaque enregistrement ; dépôt + commit
+  ou chemin PDMX + SHA-256 de chaque partition ; réglages d'extrait. L'extrait est découpé sur une barre de
+  mesure trouvée par DTW (chromas) entre l'audio et la partition rendue au piano échantillonné, sans passer par
+  notre transcription ; validé sur le banc B (`results/c2_validation_alignement.csv`). Wikimedia Commons limite
+  le débit (HTTP 429, `Retry-After` 600 s) : `c2.py` attend et réessaie (`BENCH_C2_RETRIES`, 8 par défaut,
+  0 pour sauter). Au 13/12/2026, 8 extraits sur 18 évalués ; les 10 autres (Commons) restent au manifeste.
+- **C3** (`c3_eval_humaine/`, `c3_kit.py`) : procédure, grille et liste de cas ; les œuvres protégées restent
+  en local (`out/`, `data/`), seules les notes agrégées vont dans `results/`.
+- Sorties : `data/bench_c/` (audios, références), `data/bench_runs/p2s_c1|p2s_c2/` ; résultats :
+  `results/bench_C1.csv`, `results/bench_C2.csv`, `results/tableaux_C.md`.
+
 ## Arborescence
 
 - `bench/` : code (`prepare.py` données, `systems.py` exécution, `metrics.py` métriques, `evaluate.py`, `report.py`, `timed.py`).
@@ -90,6 +128,11 @@ Notre chaîne est appelée en sous-processus : `.venv/bin/p2s` (contrat : `p2s <
   portée), silences par mesure ≤ 2 × référence.
 
 ## Licences
+
+Banc C : licences de chaque enregistrement et partition dans `c2_manifest.json` (CC BY-SA, CC0, domaine public ;
+partitions **kern de C. S. Sapp en CC BY-NC-SA 4.0, comme ASAP) ; piano droit FreePats CC0 ; rien de tout cela
+n'est versionné, seuls les manifestes le sont.
+
 
 MAESTRO, ASAP et (n)ASAP sont en CC BY-NC-SA 4.0 : les données restent dans `data/` (ignoré par git), ne sont ni
 redistribuées ni utilisées pour entraîner. Rubato est sous AGPL-3.0 (code et poids) : utilisé ici seulement comme

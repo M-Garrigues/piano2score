@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "description": "Banc C2 : enregistrements réels sous licence libre + partition de référence. Rien n'est versionné hormis ce manifeste ; bench/c2.py retélécharge et contrôle les sommes.",
+  "items": [
+    {
+      "id": "C2_01_Joplin_MapleLeafRag",
+      "composer": "Scott Joplin",
+      "title": "Maple Leaf Rag (1899)",
+      "genre": "ragtime",
+      "recording_kind": "piano acoustique, enregistrement amateur (2008)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Maple_Leaf_RagQ.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Maple_Leaf_RagQ.ogg",
+        "sha1": "a975e6b48968dd524e6bd6bca1e2cfbb4fa4b694",
+        "size": 3717633,
+        "license": "CC BY-SA 2.5 (enregistrement, d'après la page de description ; résumé Commons « domaine public » = la partition)",
+        "performer": "William J. Leslie",
+        "note": ""
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/joplin.git",
+        "commit": "ad0840eb97e89fac7e89a94325a3d7526b0dc200",
+        "local_dir": "kern-joplin",
+        "path": "kern/mapleleaf.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 90
+      }
+    },
+    {
+      "id": "C2_02_Joplin_Entertainer",
+      "composer": "Scott Joplin",
+      "title": "The Entertainer (1902)",
+      "genre": "ragtime",
+      "recording_kind": "clavier numérique Casio WK-3300, joué sans métronome (2007)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:The_Entertainer_-_Scott_Joplin.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/The_Entertainer_-_Scott_Joplin.ogg",
+        "sha1": "3ef094a5ca004c8e4fb6190992a1d840b6f55ff9",
+        "size": 4495868,
+        "license": "Domaine public (PD-user, interprète User:IE)",
+        "performer": "User:IE (Wikipédia en anglais)",
+        "note": ""
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/joplin.git",
+        "commit": "ad0840eb97e89fac7e89a94325a3d7526b0dc200",
+        "local_dir": "kern-joplin",
+        "path": "kern/entertainer.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 90
+      }
+    },
+    {
+      "id": "C2_03_Joplin_Solace",
+      "composer": "Scott Joplin",
+      "title": "Solace (1909)",
+      "genre": "ragtime (tango/habanera)",
+      "recording_kind": "piano acoustique (2022)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Joplin-Solace-Stephan.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Joplin-Solace-Stephan.ogg",
+        "sha1": "18b3c36bb881ae7017c5053be61e2a28f1cc74f9",
+        "size": 6529758,
+        "license": "CC BY-SA 4.0",
+        "performer": "Constantin Stephan",
+        "note": ""
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/joplin.git",
+        "commit": "ad0840eb97e89fac7e89a94325a3d7526b0dc200",
+        "local_dir": "kern-joplin",
+        "path": "kern/solace.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 90
+      }
+    },
+    {
+      "id": "C2_04_Satie_Gymnopedie1",
+      "composer": "Erik Satie",
+      "title": "Gymnopédie n° 1",
+      "genre": "Satie / lent, pédale",
+      "recording_kind": "piano de concert Steinway B, enregistrement personnel (2021)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Satie_Gymnopèdie_n.1_DariaBaiocchi.wav",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Satie_Gymnop%C3%A8die_n.1_DariaBaiocchi.wav",
+        "sha1": "f631c5433dd71e016c3d3756c8f186d3a9a45305",
+        "size": 50601334,
+        "license": "CC BY-SA 4.0",
+        "performer": "Daria Baiocchi",
+        "note": ""
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/1/45/QmbTsuiYPT15CJGqjv82tUPrrJczJ3YgS8twXdrjwwZ6Bu.mxl",
+        "sha256": "56d381ab6262333e8142365118831e8d3e71e159f3235cd0b0cff74e79818ba6",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "pdmx_metadata": "./metadata/7/5534546.json",
+        "musescore_title": "Gymnopédie 1"
+      },
+      "excerpt": {
+        "nominal_qpm": 75
+      }
+    },
+    {
+      "id": "C2_05_Debussy_Arabesque1",
+      "composer": "Claude Debussy",
+      "title": "Première Arabesque",
+      "genre": "impressionniste (triolets, arpèges)",
+      "recording_kind": "concert en public, musée (Madrid, 2016)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Claude_Debussy_-_Première_Arabesque_-_Patrizia_Prati.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Claude_Debussy_-_Premi%C3%A8re_Arabesque_-_Patrizia_Prati.ogg",
+        "sha1": "bfd837b4a0cee8bbb09afe851b10911bccbd78b9",
+        "size": 15597859,
+        "license": "CC BY-SA 4.0 (autorisation VRT 2015120610013684)",
+        "performer": "Patrizia Prati",
+        "note": ""
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/10/25/QmSiufNxXsLotuQDJMEjTj3AbLr5H4K3mfB4LbjeB6UwTm.mxl",
+        "sha256": "68f15a64881e9fa8afada1716a48ac530cd2c9b08ea5eb74670c4952def1e2fe",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "pdmx_metadata": "./metadata/7/5077352.json",
+        "musescore_title": "Debussy Première Arabesque L. 66 No. 1"
+      },
+      "excerpt": {
+        "nominal_qpm": 80
+      }
+    },
+    {
+      "id": "C2_06_Debussy_ClairDeLune",
+      "composer": "Claude Debussy",
+      "title": "Clair de lune (Suite bergamasque)",
+      "genre": "impressionniste lent (9/8, rubato)",
+      "recording_kind": "piano acoustique, amateur (2023)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Debussy_-_Clair_de_lune.(Piano_Performance_by_eldüendesüarez).wav",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/55/Debussy_-_Clair_de_lune.%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav",
+        "sha1": "0538000735079c75bf2478e9590a9e7941ef2d83",
+        "size": 48487428,
+        "license": "CC BY-SA 4.0",
+        "performer": "eldüendesüarez",
+        "note": ""
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/10/27/QmSJeDjtEuw3PjP17fheDNXGojcQ76HmntyE2T84D5zJYY.mxl",
+        "sha256": "499f7bbf07f98a3030e7ca4c35036caa7231b23f446a2b310a5fd65618d15d95",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "pdmx_metadata": "./metadata/8/4794868.json",
+        "musescore_title": "Debussy - Suite Bergamasque - III. Clair de Lune"
+      },
+      "excerpt": {
+        "nominal_qpm": 50
+      }
+    },
+    {
+      "id": "C2_07_Schumann_Traumerei",
+      "composer": "Robert Schumann",
+      "title": "Träumerei (Kinderszenen op. 15 n° 7)",
+      "genre": "romantique lent",
+      "recording_kind": "piano, Musopen (≈ 2008)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Robert_Schumann_-_scenes_from_childhood,_op._15_-_vii._dreaming.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/0/06/Robert_Schumann_-_scenes_from_childhood%2C_op._15_-_vii._dreaming.ogg",
+        "sha1": "435250ff46d4632eb5d6c5f4af9e3b26154406fc",
+        "size": 2892811,
+        "license": "Domaine public (Musopen)",
+        "performer": "Musopen (interprète non nommé)",
+        "note": ""
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/9/44/QmRtsEZDmeDTM57muWxMPNxfN5b7j8gX9PcEEe2JAUFTCE.mxl",
+        "sha256": "c0b3c55a37b7cbee89e3ae7493b04a14d1883c32e3b7f34b78ceb25cf5ab1a84",
+        "license": "Public Domain Mark 1.0 (d'après PDMX)",
+        "pdmx_metadata": "./metadata/0/1189536.json",
+        "musescore_title": "Dreaming - Träumerei"
+      },
+      "excerpt": {
+        "nominal_qpm": 60,
+        "insert_time_signature": "4/4",
+        "note": "la partition PDMX n'a pas de chiffrage explicite : 4/4 ajouté"
+      }
+    },
+    {
+      "id": "C2_08_Beethoven_FurElise",
+      "composer": "Ludwig van Beethoven",
+      "title": "Für Elise (WoO 59)",
+      "genre": "classique « populaire », jeu d'élève",
+      "recording_kind": "élève de 11 ans en cours, salle de classe (2018)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Für_Elise_-Student_Performance_Zhe,Zhang.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/F%C3%BCr_Elise_-Student_Performance_Zhe%2CZhang.ogg",
+        "sha1": "1c7e07d2bf1f5707884b5e78f0c355031c85893d",
+        "size": 2216714,
+        "license": "CC BY-SA 4.0",
+        "performer": "Zhe Zhang (élève), enregistré par Jason M. C. Han",
+        "note": ""
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/9/14/QmRChN12tY2yeGtMsns9hCLa8tLVufrP2XkHUGryLe9R4Z.mxl",
+        "sha256": "7be646511705d0ffa9f8594078b5c45b19eb4cdd4be56e6de01f170db41c4600",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "pdmx_metadata": "./metadata/9/5036717.json",
+        "musescore_title": "Fur Elise"
+      },
+      "excerpt": {
+        "nominal_qpm": 70,
+        "expand_repeats": true,
+        "note": "reprise m. 1–8 dépliée (l'élève la joue)"
+      }
+    },
+    {
+      "id": "C2_09_Chopin_Prelude_op28_7",
+      "composer": "Frédéric Chopin",
+      "title": "Prélude op. 28 n° 7",
+      "genre": "romantique (court)",
+      "recording_kind": "piano acoustique, amateur (2023)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Chopin_-_Prelude_in_A_Op-28_No-7_(Piano_Performance_by_eldüendesüarez).wav",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Chopin_-_Prelude_in_A_Op-28_No-7_%28Piano_Performance_by_eld%C3%BCendes%C3%BCarez%29.wav",
+        "sha1": "2b1109922c485837faee6ee30f2f049158edecc6",
+        "size": 7960660,
+        "license": "CC BY-SA 4.0",
+        "performer": "eldüendesüarez",
+        "note": ""
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/chopin-preludes.git",
+        "commit": "f8fb01f09d717e84929fb8b2950f96dd6bc05686",
+        "local_dir": "kern-chopin-preludes",
+        "path": "kern/prelude28-07.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 70
+      }
+    },
+    {
+      "id": "C2_10_Chopin_Mazurka_op17_4",
+      "composer": "Frédéric Chopin",
+      "title": "Mazurka op. 17 n° 4",
+      "genre": "danse romantique (mazurka)",
+      "recording_kind": "piano de concert, studio (Musopen, ≈ 2014)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Chopin_-_Mazurka_No._13_in_A_minor,_Op._17_No._4_(Edward_Neeman).flac",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Chopin_-_Mazurka_No._13_in_A_minor%2C_Op._17_No._4_%28Edward_Neeman%29.flac",
+        "sha1": "db75d89f61d34334aebe221caa8ecbd5afae0d22",
+        "size": 12489705,
+        "license": "Domaine public (Musopen « Set Chopin Free », PD-author)",
+        "performer": "Edward Neeman",
+        "note": ""
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+        "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+        "local_dir": "kern-chopin-mazurkas",
+        "path": "kern/mazurka17-4.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 70
+      }
+    },
+    {
+      "id": "C2_11_Chopin_Valse_la_mineur_B150",
+      "composer": "Frédéric Chopin",
+      "title": "Valse en la mineur B. 150 (op. posth.)",
+      "genre": "valse",
+      "recording_kind": "piano, Musopen",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/parso-08e57b88c8badbff300ef033655023e035bbfe2a",
+        "url": "https://archive.org/download/parso-08e57b88c8badbff300ef033655023e035bbfe2a/000_Waltz_no_19_-_op_posth_A_minor.caf",
+        "sha1": "a8d559f3456f670cdead9e5a4726fdb595c19279",
+        "size": 2470216,
+        "license": "CC0 1.0 (Musopen)",
+        "performer": "Aya Higuchi",
+        "note": "ALAC dans CAF"
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/8/11/QmQb1RdU1FtmmYHbXdfU7YEY8a9nvkJcdBJGRTrSokCCq9.mxl",
+        "sha256": "d645554b487d36d57f4ba36e7ec81c6220a0b3e6103674d97e211ff7ccfa52f8",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "pdmx_metadata": "./metadata/4/6237086.json",
+        "musescore_title": "Frédéric Chopin - Waltz in A minor B. 150"
+      },
+      "excerpt": {
+        "nominal_qpm": 120
+      }
+    },
+    {
+      "id": "C2_12_Satie_Gnossienne1",
+      "composer": "Erik Satie",
+      "title": "Gnossienne n° 1",
+      "genre": "Satie / sans barres de mesure (cas limite)",
+      "recording_kind": "piano, enregistrement personnel (2010)",
+      "recording": {
+        "source": "wikimedia_commons",
+        "page": "https://commons.wikimedia.org/wiki/File:Satie_-_Gnossienne_1.ogg",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/91/Satie_-_Gnossienne_1.ogg",
+        "sha1": "0c33bce5b2f7887939b07dfb21137b82bd7b4d81",
+        "size": 3578022,
+        "license": "CC BY-SA 3.0 ou GFDL (interprétation ; résumé Commons « domaine public » = la composition)",
+        "performer": "La Pianista (User:La Pianista)",
+        "note": ""
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/3/49/QmdV4EjTYTsxUQ5av9jmmFj7Yes4a9oHVCmYQo5YsUyRyt.mxl",
+        "sha256": "1c4165eb4d570a4af0f53b109ecaab4ab0641b10346c4b75fb88f0b85ac22521",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "pdmx_metadata": "./metadata/8/5179301.json",
+        "musescore_title": "Erik Satie - Gnossienne n1"
+      },
+      "excerpt": {
+        "nominal_qpm": 60
+      }
+    },
+    {
+      "id": "C2_13_Chopin_Prelude_op28_14",
+      "composer": "Frédéric Chopin",
+      "title": "Prélude op. 28 n° 14",
+      "genre": "romantique rapide (unissons en triolets)",
+      "recording_kind": "piano, Musopen",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/parso-803fbb5d87f0bfa84a5b1396408a32201eebf19d",
+        "url": "https://archive.org/download/parso-803fbb5d87f0bfa84a5b1396408a32201eebf19d/000_Prelude_Op_28_no_14.caf",
+        "sha1": "539802575bdd4f6fa58fcf627bcd478a26f26307",
+        "size": 529799,
+        "license": "CC0 1.0 (Musopen, d'après la notice archive.org)",
+        "performer": "non nommé (Musopen)",
+        "note": "ALAC dans CAF"
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/chopin-preludes.git",
+        "commit": "f8fb01f09d717e84929fb8b2950f96dd6bc05686",
+        "local_dir": "kern-chopin-preludes",
+        "path": "kern/prelude28-14.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 120
+      }
+    },
+    {
+      "id": "C2_14_Chopin_Mazurka_op24_4",
+      "composer": "Frédéric Chopin",
+      "title": "Mazurka op. 24 n° 4",
+      "genre": "danse romantique (mazurka)",
+      "recording_kind": "piano, Musopen",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/parso-2b3e12fd0031ff5cb24a0b5ba585d31726a46e88",
+        "url": "https://archive.org/download/parso-2b3e12fd0031ff5cb24a0b5ba585d31726a46e88/000_Mazurka_Op_24_no_4_in_B_flat_minor.caf",
+        "sha1": "ec4cb948f68add4ea9a336e46bf79e6a6c560f83",
+        "size": 5346888,
+        "license": "CC0 1.0 (Musopen, d'après la notice archive.org)",
+        "performer": "non nommé (Musopen)",
+        "note": "ALAC dans CAF"
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+        "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+        "local_dir": "kern-chopin-mazurkas",
+        "path": "kern/mazurka24-4.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 100,
+        "max_measures": 30,
+        "audio_search_end_s": 60
+      }
+    },
+    {
+      "id": "C2_15_Chopin_Nocturne_do_mineur_B108",
+      "composer": "Frédéric Chopin",
+      "title": "Nocturne en do mineur B. 108 (posth.)",
+      "genre": "nocturne lent",
+      "recording_kind": "piano, Musopen",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/parso-0376f076666a403745bbb1c79277856a9f5ef9d4",
+        "url": "https://archive.org/download/parso-0376f076666a403745bbb1c79277856a9f5ef9d4/000_Nocturne_B_108_in_C_minor.caf",
+        "sha1": "f4e04ec10d3dcb4aa920d39a88a815b224de5d64",
+        "size": 3570406,
+        "license": "CC0 1.0 (Musopen, d'après la notice archive.org)",
+        "performer": "non nommé (Musopen)",
+        "note": "ALAC dans CAF"
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/10/44/QmStSVYCyZFTckUT8tHmZesbCpVmjNToG9ouCMoT6fJhWd.mxl",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "musescore_title": "Nocturne in C Minor (posth.) - Urtext Edition - Chopin - c.1837",
+        "sha256": "8658c0adbf8492851a7b93b514476f68fda3238860f6d9fdbb6b8581e8c679a3"
+      },
+      "excerpt": {
+        "nominal_qpm": 60
+      }
+    },
+    {
+      "id": "C2_16_Joplin_Solace_piano_droit",
+      "composer": "Scott Joplin",
+      "title": "Solace (1909)",
+      "genre": "ragtime (tango/habanera)",
+      "recording_kind": "vieux piano droit, prise amateur",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/Solace_201812",
+        "url": "https://archive.org/download/Solace_201812/Solace06.ogg",
+        "sha1": "bf6fd2cfcea15299725192859603a418671bbf9b",
+        "size": 5808323,
+        "license": "Public Domain Mark 1.0 déclarée par le déposant archive.org (provenance non vérifiable : usage interne seulement)",
+        "performer": "non nommé",
+        "note": "« played on an old upright piano » ; 8 min 50 s"
+      },
+      "score": {
+        "source": "kern",
+        "repo": "https://github.com/craigsapp/joplin.git",
+        "commit": "ad0840eb97e89fac7e89a94325a3d7526b0dc200",
+        "local_dir": "kern-joplin",
+        "path": "kern/solace.krn",
+        "license": "CC BY-NC-SA 4.0 (usage interne de mesure, non redistribué)",
+        "edition": "C. S. Sapp, Humdrum **kern"
+      },
+      "excerpt": {
+        "nominal_qpm": 70,
+        "max_measures": 24,
+        "audio_search_end_s": 120
+      }
+    },
+    {
+      "id": "C2_17_Debussy_La_plus_que_lente",
+      "composer": "Claude Debussy",
+      "title": "La plus que lente (valse)",
+      "genre": "valse lente, rubato",
+      "recording_kind": "piano de concert, studio (OnClassical)",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/pandacd-11364-classical-music-debussy-complete-piano-works-vol-2",
+        "url": "https://archive.org/download/pandacd-11364-classical-music-debussy-complete-piano-works-vol-2/05%20-%20OnClassical%20-%20jacopo_salvatori_claude_debussy_piano_works_ii_05_la_plus_que_lente.flac",
+        "sha1": "ed3feb60d3635d1ec6b34740adbde963e1ace8ef",
+        "size": 11994076,
+        "license": "CC BY-NC-SA 3.0 (OnClassical ; non commercial : usage interne de mesure, comme MAESTRO)",
+        "performer": "Jacopo Salvatori (OnClassical)",
+        "note": "FLAC, studio"
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/1/55/QmbYCixEYiqqLRZmHY18yk2pitQ4oMjzLmuLGN8EMFPRAx.mxl",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "musescore_title": "Debussy Claude - La plus que lente",
+        "sha256": "b5da02439dc356ec731ef1aec2b6cb70ff11f4d5e08e101fa533a568abd7d80f"
+      },
+      "excerpt": {
+        "nominal_qpm": 70
+      }
+    },
+    {
+      "id": "C2_18_Debussy_Doctor_Gradus",
+      "composer": "Claude Debussy",
+      "title": "Children's Corner I : Doctor Gradus ad Parnassum",
+      "genre": "étude rapide (doubles croches continues)",
+      "recording_kind": "piano de concert, studio (OnClassical)",
+      "recording": {
+        "source": "archive.org",
+        "page": "https://archive.org/details/pandacd-11364-classical-music-debussy-complete-piano-works-vol-2",
+        "url": "https://archive.org/download/pandacd-11364-classical-music-debussy-complete-piano-works-vol-2/07%20-%20OnClassical%20-%20jacopo_salvatori_claude_debussy_piano_works_ii_07_children%26_039_s_corner_i_doctor_gradus_ad_parnassum.flac",
+        "sha1": "96fa5f76744551c7550aa32141d1aa67260fb535",
+        "size": 6724099,
+        "license": "CC BY-NC-SA 3.0 (OnClassical ; non commercial : usage interne de mesure, comme MAESTRO)",
+        "performer": "Jacopo Salvatori (OnClassical)",
+        "note": "FLAC, studio"
+      },
+      "score": {
+        "source": "pdmx",
+        "dataset": "PDMX (Long et al., 2025), Zenodo 15571083, CC BY 4.0 (jeu de données)",
+        "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+        "path": "./mxl/1/42/Qmbs6AsQ1EcraYkW8kJK6RxdrYGU2R1qA4iCV87Lg32MDD.mxl",
+        "license": "CC0 1.0 (partition MuseScore déposée par son auteur, d'après PDMX)",
+        "musescore_title": "Children's Corner - Doctor Gradus ad Parnassum",
+        "sha256": "336bd61d0295b4c6ef6808371bbbd388e6639f2edb414a82d65288abe705905d"
+      },
+      "excerpt": {
+        "nominal_qpm": 120
+      }
+    }
+  ]
+}

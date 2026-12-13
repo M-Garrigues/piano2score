@@ -5,6 +5,8 @@
     .venv-bench/bin/python bench/run.py systems [--systems p2s,rubato,naive_m21] [--force]
     .venv-bench/bin/python bench/run.py eval                # métriques -> bench/results/*.csv
     .venv-bench/bin/python bench/run.py report              # tableaux -> bench/results/tableaux.md
+    .venv-bench/bin/python bench/run.py C [--step all|prepare|systems|eval|report] [--part c1,c2] [--conditions ...]
+                                                            # banc C « conditions réelles » (bench/README.md)
 
 Les sorties lourdes (audio, MIDI, MusicXML produits) vont dans data/ (hors git, licences NC).
 """
@@ -21,10 +23,18 @@ from common import BENCH_DATA  # noqa: E402
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["all", "prepare", "systems", "eval", "report"])
+    ap.add_argument("cmd", choices=["all", "prepare", "systems", "eval", "report", "C"])
+    ap.add_argument("--step", default="all", choices=["all", "prepare", "systems", "eval", "report"],
+                    help="banc C : étape à lancer")
+    ap.add_argument("--part", default="c1,c2", help="banc C : volets (c1 audio dégradé, c2 enregistrements réels)")
+    ap.add_argument("--conditions", default=None, help="banc C1 : sous-ensemble de conditions (virgules)")
     ap.add_argument("--systems", default="p2s,rubato,naive_m21")
     ap.add_argument("--force", action="store_true", help="refaire les exécutions déjà réussies")
     a = ap.parse_args()
+    if a.cmd == "C":
+        import bench_c
+        bench_c.main(a.step, a.part.split(","), a.conditions, force=a.force)
+        return
     if a.cmd in ("all", "prepare"):
         import prepare
         prepare.main()

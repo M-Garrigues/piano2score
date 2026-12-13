@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "note": "Cas réels SANS vérité terrain. Chemins locaux (out/ et data/ sont ignorés par git). Ne jamais committer l'audio ni les partitions des œuvres protégées.",
+ "cas": [
+  {
+   "id": "C3_01_mass_effect_medley",
+   "titre": "Medley Mass Effect (piano solo, 8 morceaux, 8 min 45 s)",
+   "type": "medley_jeu_video",
+   "droits": "protege_local_seulement",
+   "source": "vidéo YouTube d'un arrangement piano (œuvres protégées : Clint Mansell, Jack Wall, Sam Hulick, Christopher Lennertz, Malukah)",
+   "sortie_p2s": "out/mass_effect_medley_v3",
+   "audio": "out/mass_effect_medley/audio.wav",
+   "version_chaine": "commit c2c84a8 (v3)",
+   "points_review": "out/mass_effect_medley_v3/review.json (24 points : 14 displaced, 4 meter, 4 parallel, 2 duple)",
+   "extraits": [
+    {
+     "chapitre": 1,
+     "titre": "Leaving Earth (ME3) - Clint Mansell",
+     "debut_s": 0,
+     "fin_s": 84,
+     "pdf": "chapters/01-leaving-earth-me3.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 2,
+     "titre": "Reflections (ME2) - Jack Wall",
+     "debut_s": 84,
+     "fin_s": 118,
+     "pdf": "chapters/02-reflections-me2.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 3,
+     "titre": "A Future For The Krogan (ME3) - Christopher Lennertz",
+     "debut_s": 118,
+     "fin_s": 138,
+     "pdf": "chapters/03-a-future-for-the-krogan-me3.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 4,
+     "titre": "Reignite - Malukah",
+     "debut_s": 138,
+     "fin_s": 168,
+     "pdf": "chapters/04-reignite.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 5,
+     "titre": "I Was Lost Without You (ME3) - Sam Hulick",
+     "debut_s": 168,
+     "fin_s": 231,
+     "pdf": "chapters/05-i-was-lost-without-you-me3.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 6,
+     "titre": "Mass Effect Main Theme (ME1) - Jack Wall & Sam Hulick",
+     "debut_s": 231,
+     "fin_s": 278,
+     "pdf": "chapters/06-mass-effect-main-theme-me1.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 7,
+     "titre": "Suicide Mission (ME2) - Jack Wall",
+     "debut_s": 278,
+     "fin_s": 349,
+     "pdf": "chapters/07-suicide-mission-me2.pdf",
+     "pages": "toutes"
+    },
+    {
+     "chapitre": 8,
+     "titre": "An End, Once And For All (ME3) - Clint Mansell",
+     "debut_s": 349,
+     "fin_s": 525.1,
+     "pdf": "chapters/08-an-end-once-and-for-all-me3.pdf",
+     "pages": "toutes"
+    }
+   ]
+  }
+ ]
+}

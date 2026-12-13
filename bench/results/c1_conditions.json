@@ -1,0 +1,78 @@
+{
+  "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers",
+  "upright_sfz": "https://github.com/freepats/upright-piano-KW.git@570f6c60ed2eff67accad3b85d5b452e57a3ad28",
+  "conditions": [
+    {
+      "condition": "clean",
+      "type": "propre",
+      "level": 0,
+      "description": "audio d'origine"
+    },
+    {
+      "condition": "codec_yt128",
+      "type": "codec",
+      "level": 1,
+      "description": "Opus 128 kb/s (48 kHz) puis AAC 128 kb/s : flux YouTube courant réencodé"
+    },
+    {
+      "condition": "codec_opus48",
+      "type": "codec",
+      "level": 2,
+      "description": "Opus 48 kb/s : flux YouTube bas débit (itag 249)"
+    },
+    {
+      "condition": "codec_aac32",
+      "type": "codec",
+      "level": 3,
+      "description": "AAC 32 kb/s (encodeur natif ffmpeg) : très bas débit, cas extrême"
+    },
+    {
+      "condition": "reverb_room",
+      "type": "réverbération",
+      "level": 1,
+      "description": "salon : RT60 0,6 s, champ direct/réverbéré +4 dB (RI synthétique)"
+    },
+    {
+      "condition": "reverb_hall",
+      "type": "réverbération",
+      "level": 2,
+      "description": "grande salle, micro lointain : RT60 2,2 s, direct/réverbéré −4 dB"
+    },
+    {
+      "condition": "phone_light",
+      "type": "téléphone",
+      "level": 1,
+      "description": "micro de smartphone : passe-haut 120 Hz, passe-bas 8 kHz, compression 3:1, bruit rose RSB 30 dB, saturation douce, AAC 96 kb/s"
+    },
+    {
+      "condition": "phone_heavy",
+      "type": "téléphone",
+      "level": 2,
+      "description": "appel / mémo vocal médiocre : bande 300–3400 Hz, compression 6:1, bruit rose + ronflette 50 Hz RSB 15 dB, saturation forte avec écrêtage, AAC 32 kb/s"
+    },
+    {
+      "condition": "detune_m25",
+      "type": "désaccord",
+      "level": 1,
+      "description": "piano accordé 25 cents trop bas (variation de vitesse, MIDI de référence recalé)"
+    },
+    {
+      "condition": "detune_p30",
+      "type": "désaccord",
+      "level": 2,
+      "description": "piano accordé 30 cents trop haut (variation de vitesse, MIDI recalé)"
+    },
+    {
+      "condition": "upright",
+      "type": "timbre",
+      "level": 1,
+      "description": "MIDI de référence joué par les échantillons d'un piano droit Kawai enregistré dans un salon (FreePats Upright Piano KW, CC0) : autre instrument, autre pièce"
+    },
+    {
+      "condition": "combo_phone_yt",
+      "type": "combiné",
+      "level": 3,
+      "description": "vidéo de smartphone mise sur YouTube : salon (RT60 0,6 s) + désaccord +20 cents + micro de smartphone léger + Opus/AAC 128"
+    }
+  ]
+}
