@@ -83,10 +83,16 @@ retombe sur Beat This! seul (signalé dans `run.json`).
 --backend auto|duet|music21   # défaut auto : DuET, puis repli music21 si DuET échoue
 --device cpu|cuda
 --disable-rules tempo,pedal   # désactiver des règles (metadata, ottava, clefs, tempo,
-                              # dynamics, rhythm, pedal, breaks, meter, modulation, enharmonic)
+                              # dynamics, rhythm, pedal, breaks, meter, modulation, enharmonic,
+                              # spelling)
 #   meter      : contrôle de la mesure par Beat This! (sans elle, Beat This! ne tourne pas)
 #   modulation : pas de nouvelle armure pour une modulation passagère
 #   enharmonic : armure enharmonique lisible (fa♯ majeur plutôt que sol♭ majeur…)
+#   spelling   : ré-orthographe des notes (fa♯ ou sol♭) par PSE réimplémenté (moins d'altérations
+#                écrites, tonalités locales) ; hauteurs, liaisons, voix inchangées ; armure de DuET gardée
+--pse-key                     # expérimental, désactivé : armure globale PSE à la place de celle de DuET
+--key-authors                 # désactivé : réglage d'armure des auteurs de DuET (key_switch=20,
+                              # key_model_cost=0,025) ; voir docs/pipeline-rapport.md §13
 --global-analysis             # expérimental, désactivé par défaut : mesure et armure décidées sur
                               # le morceau entier (ou chaque chapitre) ; voir docs/pipeline-rapport.md §11
 --no-meter-robust             # revient à la règle de mesure v2 ; par défaut, règle de mesure v4 (second
@@ -143,6 +149,8 @@ défaut `Wayne42/DuET`), `HF_HUB_OFFLINE=1` pour travailler hors ligne une fois 
   rythme demandent une relecture (voir `review.json` et le rapport). La règle `meter` corrige les
   pulsations doublées quand l'audio est disponible, mais pas un 3/4 lu en 4/4 (Beethoven op. 10/1),
   et le choix 2/4 / 4/4 repose sur une règle de tempo simple (signalé dans `review.json`).
+  L'orthographe des notes (règle `spelling`, PSE réimplémenté) atteint ≈ 99 % sur des œuvres non vues
+  par DuET ; l'armure reste celle de DuET (11/14 justes sur ces œuvres ; rapport v5).
 - **Beat This!** : code MIT ; la licence des poids n'est pas précisée à part (entraînés sur des
   jeux de données de licences diverses) : à vérifier avant tout usage commercial.
 - **Vitesse (CPU, 4 cœurs)** : environ 0,8× le temps réel sur machine libre (Transkun ≈ 0,5×,

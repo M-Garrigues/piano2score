@@ -225,6 +225,46 @@ def mv2h(est_xml, ref_xml, timeout: int = 240) -> dict:
     return res
 
 
+# ====================================================================== orthographe
+def _spelled_seq(xml) -> list[tuple[int, str, int]]:
+    """Notes (MIDI, nom, altération) dans l'ordre (attaque, hauteur) ; prolongations liées exclues."""
+    s = _load(xml)
+    out = []
+    for n in s.flatten().notes:
+        if n.tie is not None and n.tie.type in ("stop", "continue"):
+            continue
+        for p in n.pitches:
+            out.append((float(n.offset), int(p.midi), p.step, int(p.accidental.alter) if p.accidental else 0))
+    out.sort(key=lambda x: (x[0], x[1]))
+    return [x[1:] for x in out]
+
+
+def spelling(est_xml, ref_xml) -> dict:
+    """Taux d'orthographe des hauteurs : notes appariées à la référence par alignement des suites
+    de hauteurs MIDI (ordre attaque puis hauteur ; difflib, insensible aux barres et au tempo),
+    puis nom de note et altération identiques. `spell_acc_alt` : sur les notes altérées
+    (référence ou sortie), le sous-ensemble où l'orthographe se joue."""
+    import difflib
+    try:
+        e, r = _spelled_seq(est_xml), _spelled_seq(ref_xml)
+    except Exception as ex:  # noqa: BLE001
+        return {"spell_acc": None, "spell_error": repr(ex)[:200]}
+    sm = difflib.SequenceMatcher(None, [x[0] for x in e], [x[0] for x in r], autojunk=False)
+    n = ok = na = oka = 0
+    for a, b, size in sm.get_matching_blocks():
+        for i in range(size):
+            pe, pr = e[a + i], r[b + i]
+            good = pe[1:] == pr[1:]
+            n += 1
+            ok += good
+            if pe[2] or pr[2]:
+                na += 1
+                oka += good
+    return {"spell_acc": ok / n if n else None, "spell_n": n, "spell_err": n - ok,
+            "spell_acc_alt": oka / na if na else None, "spell_n_alt": na,
+            "spell_match_ref": n / max(len(r), 1)}
+
+
 # ====================================================================== présentation
 def _spelling_conflict(p, sharps: int) -> bool:
     """Altération « à contre-sens » de l'armure : bémol dans une tonalité à dièses (≥2) ou l'inverse."""

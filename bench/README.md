@@ -73,6 +73,11 @@ Notre chaîne est appelée en sous-processus : `.venv/bin/p2s` (contrat : `p2s <
   (diagnostic Beat This!/Explore This!/DuET contre les premiers temps de référence, puis avant/après sur
   les œuvres non vues, C1, C2 et B vu) ; `bars` et `run` dans `.venv`, `eval` et `report` dans
   `.venv-bench`. Sorties : `data/bench_v4/`, `results/meter_v4_*.csv|md`, rapport `results/rapport-v4.md`.
+- **v5 (orthographe et armure, PSE réimplémenté)** : `bench/spell_v5.py run|apply|eval|report`
+  (`run` : DuET relancé avec le réglage d'armure des auteurs, `bench/v5_runner.py` ; `apply` : variantes PSE
+  en post-traitement du MusicXML ; « base » = sorties `data/bench_v4/runs/`, identiques à la chaîne par
+  défaut actuelle). Métrique ajoutée : `metrics.spelling` (taux d'orthographe des hauteurs par alignement
+  des suites MIDI). Sorties : `data/bench_v5/`, `results/spell_v5_*.csv|md`, rapport `results/rapport-v5.md`.
 
 ## Banc C — conditions réelles
 

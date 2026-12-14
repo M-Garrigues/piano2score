@@ -25,7 +25,9 @@ from pathlib import Path
 RULES = ("metadata", "ottava", "clefs", "tempo", "dynamics", "rhythm", "pedal", "breaks",
          # mesure et armure (score.py, meter.py, keys.py) : contrôle du niveau métrique par
          # Beat This!, modulations passagères sans changement d'armure, armure enharmonique lisible
-         "meter", "modulation", "enharmonic")
+         "meter", "modulation", "enharmonic",
+         # orthographe des notes par PSE réimplémenté (spelling.py), armure de DuET gardée
+         "spelling")
 
 # Valeurs DuET par défaut entre parenthèses.
 DUET_PRESETS: dict[str, dict] = {
@@ -44,6 +46,9 @@ DUET_PRESETS: dict[str, dict] = {
     # Triolets / sextolets seulement s'ils expliquent nettement mieux le jeu (défaut 0.02).
     "rhythm": {"duple_bias": 0.04},
 }
+
+# Réglage d'armure « validé » des auteurs de DuET (option --key-authors, désactivée par défaut).
+DUET_KEY_AUTHORS = {"key_switch": 20.0, "key_model_cost": 0.025}
 
 MAELZEL = (40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92,
            96, 100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184,

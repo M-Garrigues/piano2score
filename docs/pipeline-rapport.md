@@ -487,3 +487,43 @@ droit 0,836 → 0,210 et op. 14/2 grande salle 0,877 → 0,473 (vote). Une régr
 phase, +0,10). BWV 858 reste faux sous smartphone fort et grande salle (les deux suiveurs prennent la croche).
 **Option gardée désactivée** : aucun gain sur les œuvres non vues en audio propre ; recommandée pour les
 prises réelles ou dégradées. Le pas de phase (croche) a été choisi après avoir vu *Doctor Gradus*.
+
+## 13. Orthographe des altérations et armure : PSE réimplémenté (règle `spelling`, v5)
+
+Code : `src/piano2score/spelling.py` ; résultats : `bench/results/rapport-v5.md`.
+
+### 13.1 Méthode
+
+DuET écrit des dièses « canoniques » puis épelle chaque note dans l'armure retenue ; l'orthographe des
+passages chromatiques et des modulations en souffre. PSE (Bouquillard et Jacquemard, arXiv:2402.10247,
+2606.20198) choisit le nom des notes comme un graveur : le moins d'altérations écrites. Le code des auteurs
+n'étant pas public (licence invérifiable), l'algorithme publié est réimplémenté :
+1. pour chaque mesure et chacune des 30 tonalités (armure −7..+7, majeur / mineur harmonique), meilleure
+   orthographe par recherche en faisceau ; état = altération en cours par portée, nom de note et octave ;
+   coût lexicographique : altérations écrites, notes hors de la gamme orthographiée, doubles altérations et
+   do♭/fa♭/mi♯/si♯ hors gamme, distance sur la ligne des quintes ;
+2. tonalités locales par Viterbi (coût de modulation 2 par quinte, enharmonie comprise) ; armure globale
+   parmi les tonalités à 5 % du minimum d'altérations, la plus proche des tonalités locales ;
+3. seconde passe : chaque mesure est ré-épelée dans l'armure retenue, le « hors gamme » pris dans la
+   tonalité locale ; les `<accidental>` sont recalculés ; une note liée garde l'orthographe de sa source.
+
+Post-traitement du MusicXML de DuET, avant les retouches de `polish` : hauteurs MIDI, liaisons, accords,
+voix, portées et durées inchangés. Par défaut (règle `spelling`), **seules les notes** sont ré-épelées et
+l'armure de DuET (règles `modulation`, `enharmonic`) est gardée ; `--pse-key` remplace l'armure principale
+par l'armure globale PSE (jamais 7 altérations : règle `enharmonic`). `--key-authors` applique le réglage
+d'armure des auteurs de DuET (`key_switch=20`, `key_model_cost=0,025`). Coût : < 2 s par extrait.
+
+### 13.2 Effet mesuré et recommandation
+
+| Groupe | Erreurs d'orthographe base → `spelling` | Notes altérées justes | Armure base / `--pse-key` / `--key-authors` | OMR-NED, MV2H |
+|---|---|---|---|---|
+| Non vues (14) | 113 → 57 | 94,0 → 96,9 % | 11 / 10 / 13 sur 14 | inchangés (`--key-authors` : MV2H 0,840 → 0,861) |
+| C2 réels (8) | 52 → 53 | 90,6 → 90,3 % | 7 / 8 / 7 sur 8 | inchangés (`--pse-key` : OMR-NED 0,432 → 0,403) |
+| B vu (11) | 280 → 292 | 80,7 → 80,3 % | 10 / 8 / 9 sur 11 | inchangés |
+
+Armures à 5-7 altérations (6 extraits) : 77 → 55 erreurs. La règle `spelling` est **active par défaut**
+(`--disable-rules spelling` pour revenir à l'orthographe de DuET). L'armure PSE glisse d'une quinte quand
+l'extrait module : elle reste une option. Le réglage des auteurs de DuET, combiné à `spelling`, est la
+meilleure variante sur les œuvres non vues (13/14 armures, 99,1 % d'orthographe) mais perd BWV 862 (vue) :
+option, à réévaluer sur un banc plus large. Deux ajustements ont été faits après avoir vu des pièces du banc
+(rapport v5 §3) ; les paramètres de l'algorithme n'ont pas été réglés.
