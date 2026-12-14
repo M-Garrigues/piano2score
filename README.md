@@ -83,10 +83,15 @@ retombe sur Beat This! seul (signalé dans `run.json`).
 --backend auto|duet|music21   # défaut auto : DuET, puis repli music21 si DuET échoue
 --device cpu|cuda
 --disable-rules tempo,pedal   # désactiver des règles (metadata, ottava, clefs, tempo,
-                              # dynamics, rhythm, pedal, breaks, meter, modulation, enharmonic)
+                              # dynamics, rhythm, pedal, breaks, meter, modulation, enharmonic,
+                              # spelling)
 #   meter      : contrôle de la mesure par Beat This! (sans elle, Beat This! ne tourne pas)
 #   modulation : pas de nouvelle armure pour une modulation passagère
 #   enharmonic : armure enharmonique lisible (fa♯ majeur plutôt que sol♭ majeur…)
+#   spelling   : ré-orthographe des notes (fa♯ ou sol♭) par PSE réimplémenté (moins d'altérations
+#                écrites, tonalités locales) ; hauteurs, liaisons, voix inchangées ; armure de DuET gardée
+--pse-key                     # expérimental, désactivé : armure globale PSE à la place de celle de DuET
+                              # (voir docs/pipeline-rapport.md §13)
 --global-analysis             # expérimental, désactivé par défaut : mesure et armure décidées sur
                               # le morceau entier (ou chaque chapitre) ; voir docs/pipeline-rapport.md §11
 --no-meter-robust             # revient à la règle de mesure v2 ; par défaut, règle de mesure v4 (second

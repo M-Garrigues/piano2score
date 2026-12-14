@@ -46,6 +46,10 @@ def main(argv: list[str] | None = None) -> int:
                          "(poids MIT téléchargés au 1er appel, 78 Mo), vote avec abstention sur le "
                          "niveau de pulsation et le regroupement, phase du premier temps (levée). "
                          "Activé par défaut ; --no-meter-robust pour la règle v2")
+    ap.add_argument("--pse-key", action="store_true",
+                    help="armure globale estimée par PSE (spelling.py) à la place de l'armure "
+                         "principale de DuET. Désactivé par défaut ; la règle `spelling` "
+                         "(ré-orthographe des notes) reste active sauf --disable-rules spelling")
     args = ap.parse_args(argv)
     if not args.source and not args.midi:
         ap.error("donner une source (URL ou fichier) ou --midi")
@@ -59,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
                   subtitle=args.subtitle, composer=args.composer, arranger=args.arranger,
                   meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled,
                   **({"global_analysis": True} if args.global_analysis else {}),
-                  meter_robust=args.meter_robust)
+                  meter_robust=args.meter_robust, pse_key=args.pse_key)
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1

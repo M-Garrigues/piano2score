@@ -87,7 +87,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         backend: str = "auto", device: str = "cpu", *, title: str | None = None,
         subtitle: str | None = None, composer: str | None = None, arranger: str | None = None,
         meta_url: str | None = None, chapters: str | None = None,
-        disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True) -> dict:
+        disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True,
+        pse_key: bool = False) -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -101,7 +102,9 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     global_analysis : mesure et armure décidées sur le morceau entier, ou sur chaque chapitre
                (globalan.py) ; désactivé par défaut.
     meter_robust : règle `meter` v4 (meter_robust.py) : second suiveur Explore This!, vote avec
-               abstention sur le niveau de pulsation, phase du premier temps ; désactivé par défaut.
+               abstention sur le niveau de pulsation, phase du premier temps ; activé par défaut.
+    pse_key  : armure globale PSE à la place de l'armure principale de DuET (spelling.py) ;
+               désactivé par défaut (la règle `spelling` ne ré-épelle alors que les notes).
     """
     if stage not in STAGES:
         raise ValueError(f"stage doit être l'un de {STAGES}, pas {stage!r}")
@@ -125,6 +128,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         result["global_analysis"] = True
     if meter_robust:
         result["meter_robust"] = True
+    if pse_key:
+        result["pse_key"] = True
     t_total = time.perf_counter()
     perf_mid = out / "performance.mid"
     audio_duration = None
@@ -199,7 +204,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     if stage == "midi":
         return _finish()
 
-    from . import engrave, polish, score
+    from . import engrave, polish, score, spelling
     from . import chapters as chap
 
     eng_cfg = polish.duet_engraving_config(disabled)
@@ -245,6 +250,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                                              beat_info=beat_info,
                                              global_analysis=global_analysis,
                                              meter_robust=meter_robust)
+        if info.get("backend") == "duet":
+            info["spelling"] = spelling.apply(out / "score.musicxml", disabled, pse_key)
         info["polish"] = polish.polish_musicxml(out / "score.musicxml", meta, disabled)
         review = items
         result["steps"]["score"] = info
@@ -271,6 +278,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                                                  beat_info=cbeats,
                                                  global_analysis=global_analysis,
                                                  meter_robust=meter_robust)
+            if info.get("backend") == "duet":
+                info["spelling"] = spelling.apply(xml, disabled, pse_key)
             cmeta = polish.Metadata(title=c.title, subtitle=f"{meta.title} ({i}/{len(chs)})",
                                     composer=c.composer, arranger=meta.arranger,
                                     performer=meta.performer, source_url=None)
