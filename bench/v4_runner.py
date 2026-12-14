@@ -13,7 +13,7 @@ def main() -> int:
     audio, midi, out = sys.argv[1:4]
     from piano2score import pipeline
 
-    kw = {"meter_robust": True} if "--robust" in sys.argv[4:] else {}
+    kw = {"meter_robust": "--robust" in sys.argv[4:]}
     t = time.perf_counter()
     res = pipeline.run(audio, out, stage="score", midi=midi, **kw)
     print(json.dumps({"wall": round(time.perf_counter() - t, 2), "timings": res["timings"]}))

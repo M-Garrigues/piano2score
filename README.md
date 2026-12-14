@@ -42,7 +42,7 @@ Le checkpoint Beat This! « final0 » (80 Mo) est téléchargé au premier appel
 et mis en cache par torch.hub (`~/.cache/torch/hub/checkpoints/beat_this-final0.ckpt`).
 Deno est installé dans le venv par le paquet PyPI `deno` ; `yt-dlp[default]` apporte `yt-dlp-ejs`.
 
-Option `--meter-robust` seulement : Explore This! (MIT, code et poids) n'est pas sur PyPI ;
+Règle de mesure v4 (active par défaut) : Explore This! (MIT, code et poids) n'est pas sur PyPI ;
 `git clone --depth 1 https://github.com/CPJKU/explore_this third_party/explore_this && uv pip install
 -p .venv/bin/python --no-deps -e third_party/explore_this` (ses dépendances viennent de beat-this). Les
 poids « final0 » (78 Mo) sont téléchargés au premier appel depuis cloud.cp.jku.at
@@ -89,7 +89,7 @@ retombe sur Beat This! seul (signalé dans `run.json`).
 #   enharmonic : armure enharmonique lisible (fa♯ majeur plutôt que sol♭ majeur…)
 --global-analysis             # expérimental, désactivé par défaut : mesure et armure décidées sur
                               # le morceau entier (ou chaque chapitre) ; voir docs/pipeline-rapport.md §11
---meter-robust                # expérimental, désactivé par défaut : règle de mesure v4 (second
+--no-meter-robust             # revient à la règle de mesure v2 ; par défaut, règle de mesure v4 (second
                               # suiveur Explore This!, vote avec abstention sur la pulsation,
                               # phase du premier temps) ; voir docs/pipeline-rapport.md §12
 

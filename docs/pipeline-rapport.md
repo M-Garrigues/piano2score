@@ -433,8 +433,8 @@ Détail : `bench/results/rapport-v3.md` et `bench/results/global_avant_apres.md`
 Défaut visé (banc C, `bench/results/rapport-C.md` §5 n° 1) : la règle `meter` v2 bascule d'un bloc sous audio
 dégradé (BWV 858 : +0,6 d'OMR-NED dans 7 conditions sur 11) et la phase de la barre n'est pas contrôlée
 (*Doctor Gradus* : 90 % de notes justes, OMR-NED 0,90). Code : `src/piano2score/meter_robust.py`, branché par
-`score._meter_pass_robust` à la place de `_meter_pass`. **Désactivé par défaut** : `p2s … --meter-robust` ou
-`pipeline.run(…, meter_robust=True)` ; sans l'option, sortie identique à la v3. Résultats :
+`score._meter_pass_robust` à la place de `_meter_pass`. **Activé par défaut depuis le 14/12/2026** (décision produit : cible = enregistrements réels) ; `p2s … --no-meter-robust` ou
+`pipeline.run(…, meter_robust=False)` redonne la sortie v3. Résultats :
 `bench/results/rapport-v4.md`.
 
 ### 12.1 Diagnostic

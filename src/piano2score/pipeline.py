@@ -87,7 +87,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         backend: str = "auto", device: str = "cpu", *, title: str | None = None,
         subtitle: str | None = None, composer: str | None = None, arranger: str | None = None,
         meta_url: str | None = None, chapters: str | None = None,
-        disabled_rules=(), global_analysis: bool = False, meter_robust: bool = False) -> dict:
+        disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True) -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
