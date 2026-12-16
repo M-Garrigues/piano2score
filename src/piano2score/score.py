@@ -25,12 +25,38 @@ _DUET = None
 
 
 # --------------------------------------------------------------------------- DuET
+def _encoder_threads(duet) -> None:
+    """P2S_DUET_ENCODE_THREADS=n : encodeur de DuET sur n fils, décodage pas à pas sur 1.
+
+    Option (désactivée par défaut) : 108 s d'audio, 4 fils sur machine libre : DuET 59,7 -> 49,7 s,
+    MusicXML identique octet pour octet (docs/rust/phase1.md).
+    """
+    n = int(os.environ.get("P2S_DUET_ENCODE_THREADS", "0") or 0)
+    inner = getattr(duet, "model", None)
+    if n <= 0 or inner is None or not hasattr(inner, "encode"):
+        return
+    import torch
+
+    enc = inner.encode
+
+    def encode(*a, **k):
+        prev = torch.get_num_threads()
+        torch.set_num_threads(n)
+        try:
+            return enc(*a, **k)
+        finally:
+            torch.set_num_threads(prev)
+
+    inner.encode = encode
+
+
 def _load_duet(device: str = "cpu"):
     global _DUET
     if _DUET is None:
         from duet import DuET
 
         _DUET = DuET.from_pretrained(DUET_MODEL_ID, device=device)
+        _encoder_threads(_DUET)
     # Décodage autorégressif = beaucoup de petites multiplications : 1 fil est presque aussi
     # rapide que 4 sur machine libre, et 15x plus rapide quand les cœurs sont partagés
     # (mesuré : 45 s contre > 10 min pour 110 s d'audio sous charge).

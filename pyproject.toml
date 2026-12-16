@@ -27,6 +27,8 @@ dependencies = [
 # DuET n'est pas publié sur PyPI : installer depuis le clone third_party/DuET
 # (uv pip install -e third_party/DuET). Sans DuET, la chaîne bascule sur le repli music21.
 dev = ["pytest"]
+# --transcribe-backend onnx|onnx-int8 (docs/rust/phase1.md) ; onnx et onnxscript pour les scripts d'export
+fast = ["onnxruntime>=1.20", "onnx>=1.17"]
 
 [project.scripts]
 p2s = "piano2score.cli:main"

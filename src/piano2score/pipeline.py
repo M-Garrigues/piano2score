@@ -88,7 +88,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         subtitle: str | None = None, composer: str | None = None, arranger: str | None = None,
         meta_url: str | None = None, chapters: str | None = None,
         disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True,
-        pse_key: bool = False, key_authors: bool = False) -> dict:
+        pse_key: bool = False, key_authors: bool = False,
+        transcribe_backend: str = "torch") -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -96,6 +97,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     stage    : "midi", "score" ou "pdf" (arrêt après l'étape indiquée).
     midi     : MIDI de jeu existant ; saute l'ingestion et la transcription audio -> MIDI.
     backend  : moteur MIDI -> partition : "auto" (DuET puis repli), "duet", "music21".
+    transcribe_backend : moteur audio -> MIDI : "torch" (défaut, référence), "onnx" ou
+               "onnx-int8" (onnxruntime, sans PyTorch ; voir docs/rust/phase1.md).
     title… / meta_url : métadonnées (meta_url : URL YouTube lue par oEmbed pour une source locale).
     chapters : fichier de chapitres (« m:ss Titre - Compositeur » par ligne).
     disabled_rules : règles de gravure à désactiver (voir polish.RULES).
@@ -190,7 +193,16 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         result["files"]["audio"] = str(out / "audio.wav")
 
         t = time.perf_counter()
-        result["steps"]["transcribe"] = transcribe.run(out / "audio.wav", perf_mid, device=device)
+        if transcribe_backend in ("onnx", "onnx-int8"):
+            from .fast import transkun_onnx
+
+            result["steps"]["transcribe"] = transkun_onnx.run(
+                out / "audio.wav", perf_mid, int8=transcribe_backend == "onnx-int8")
+        elif transcribe_backend == "torch":
+            result["steps"]["transcribe"] = transcribe.run(out / "audio.wav", perf_mid,
+                                                           device=device)
+        else:
+            raise ValueError(f"transcribe_backend inconnu : {transcribe_backend!r}")
         timings["transcribe"] = round(time.perf_counter() - t, 3)
     result["files"]["performance_midi"] = str(perf_mid)
     import pretty_midi

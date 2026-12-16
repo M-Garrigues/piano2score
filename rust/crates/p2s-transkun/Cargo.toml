@@ -1,0 +1,19 @@
+[package]
+name = "p2s-transkun"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Transkun 2.0 (audio piano -> MIDI) sans Python : frontal STFT/mel, ONNX Runtime, semi-CRF"
+
+[dependencies]
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic", "ndarray"] }
+realfft = "3"
+rayon = "1"
+symphonia = { version = "0.5", features = ["all"] }
+midly = "0.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+
+[features]
+# rendu Verovio (FFI vers la bibliothèque C de Verovio) : voir src/bin/verovio_check.rs

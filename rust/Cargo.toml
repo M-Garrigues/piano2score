@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["crates/p2s-transkun", "crates/p2s-engrave"]
+# p2s-engrave compile Verovio (C++) : long ; hors des membres par défaut
+default-members = ["crates/p2s-transkun"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

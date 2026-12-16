@@ -53,6 +53,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--key-authors", action="store_true",
                     help="réglage d'armure des auteurs de DuET (key_switch=20, key_model_cost=0,025) : "
                          "meilleur sur les œuvres non vues, perd BWV 862 sur le banc B. Désactivé par défaut")
+    ap.add_argument("--transcribe-backend", choices=("torch", "onnx", "onnx-int8"), default="torch",
+                    help="moteur audio -> MIDI : torch (défaut, référence), onnx (onnxruntime fp32, "
+                         "même sortie à la tolérance flottante près) ou onnx-int8 (quantifié). "
+                         "Modèles : scripts/export_transkun_onnx.py")
     args = ap.parse_args(argv)
     if not args.source and not args.midi:
         ap.error("donner une source (URL ou fichier) ou --midi")
@@ -67,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
                   meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled,
                   **({"global_analysis": True} if args.global_analysis else {}),
                   meter_robust=args.meter_robust, pse_key=args.pse_key,
-                  key_authors=args.key_authors)
+                  key_authors=args.key_authors, transcribe_backend=args.transcribe_backend)
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
