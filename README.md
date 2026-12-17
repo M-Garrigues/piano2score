@@ -95,6 +95,7 @@ retombe sur Beat This! seul (signalé dans `run.json`).
                               # key_model_cost=0,025) ; voir docs/pipeline-rapport.md §13
 --global-analysis             # expérimental, désactivé par défaut : mesure et armure décidées sur
                               # le morceau entier (ou chaque chapitre) ; voir docs/pipeline-rapport.md §11
+--transcribe-backend auto        # défaut : Transkun ONNX si exporté (scripts/export_transkun_onnx.py), sinon torch
 --no-meter-robust             # revient à la règle de mesure v2 ; par défaut, règle de mesure v4 (second
                               # suiveur Explore This!, vote avec abstention sur la pulsation,
                               # phase du premier temps) ; voir docs/pipeline-rapport.md §12

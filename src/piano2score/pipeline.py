@@ -89,7 +89,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         meta_url: str | None = None, chapters: str | None = None,
         disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True,
         pse_key: bool = False, key_authors: bool = False,
-        transcribe_backend: str = "torch") -> dict:
+        transcribe_backend: str = "auto") -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -193,6 +193,16 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         result["files"]["audio"] = str(out / "audio.wav")
 
         t = time.perf_counter()
+        if transcribe_backend == "auto":  # ONNX (parité exacte) si modèles exportés, sinon PyTorch
+            try:
+                import onnxruntime  # noqa: F401
+                from .fast import transkun_onnx as _tk
+
+                ok = (_tk.model_dir() / "transkun_core.onnx").exists()
+            except Exception:  # noqa: BLE001
+                ok = False
+            transcribe_backend = "onnx" if ok else "torch"
+        result["transcribe_backend"] = transcribe_backend
         if transcribe_backend in ("onnx", "onnx-int8"):
             from .fast import transkun_onnx
 

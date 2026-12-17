@@ -28,10 +28,11 @@ _DUET = None
 def _encoder_threads(duet) -> None:
     """P2S_DUET_ENCODE_THREADS=n : encodeur de DuET sur n fils, décodage pas à pas sur 1.
 
-    Option (désactivée par défaut) : 108 s d'audio, 4 fils sur machine libre : DuET 59,7 -> 49,7 s,
+    Actif par défaut depuis le 17/12/2026 : 108 s d'audio, 4 fils sur machine libre : DuET 59,7 -> 49,7 s,
     MusicXML identique octet pour octet (docs/rust/phase1.md).
     """
-    n = int(os.environ.get("P2S_DUET_ENCODE_THREADS", "0") or 0)
+    # défaut : min(4, cœurs) ; P2S_DUET_ENCODE_THREADS=0 désactive
+    n = int(os.environ.get("P2S_DUET_ENCODE_THREADS", str(min(4, os.cpu_count() or 1))) or 0)
     inner = getattr(duet, "model", None)
     if n <= 0 or inner is None or not hasattr(inner, "encode"):
         return

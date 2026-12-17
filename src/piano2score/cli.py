@@ -53,8 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--key-authors", action="store_true",
                     help="réglage d'armure des auteurs de DuET (key_switch=20, key_model_cost=0,025) : "
                          "meilleur sur les œuvres non vues, perd BWV 862 sur le banc B. Désactivé par défaut")
-    ap.add_argument("--transcribe-backend", choices=("torch", "onnx", "onnx-int8"), default="torch",
-                    help="moteur audio -> MIDI : torch (défaut, référence), onnx (onnxruntime fp32, "
+    ap.add_argument("--transcribe-backend", choices=("auto", "torch", "onnx", "onnx-int8"), default="auto",
+                    help="moteur audio -> MIDI : auto (défaut : onnx si les modèles sont exportés, sinon torch), torch (référence), onnx (onnxruntime fp32, "
                          "même sortie à la tolérance flottante près) ou onnx-int8 (quantifié). "
                          "Modèles : scripts/export_transkun_onnx.py")
     args = ap.parse_args(argv)

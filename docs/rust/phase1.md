@@ -178,3 +178,12 @@ alors dominé par DuET (≈ 57 s, RTF 0,52).
 | 3 | DuET hors PyTorch : export encodeur + pas de décodeur avec cache KV (ONNX) ou portage candle ; parité MusicXML sur banc B | 1-2 sem. |
 | 4 | Règles de partition en Rust (mesure v4, spelling PSE, armure, polish) sur un modèle de partition minimal + MusicXML ; banc B en non-régression ; gravure Verovio + svg2pdf | 3-5 sem. |
 | 5 | Durcissement : limites de durée, files, observabilité, coûts ; licences des poids (ré-entraînement ou accord) avant tout usage commercial | 1-2 sem. |
+
+## 9. Décision du 17/12/2026 : nouveaux défauts
+
+- `--transcribe-backend auto` (défaut) : Transkun ONNX fp32 si `data/models/onnx/transkun_core.onnx` existe
+  (régénérer avec `scripts/export_transkun_onnx.py`), sinon PyTorch. Le moteur utilisé est écrit dans `run.json`.
+- Encodeur DuET sur min(4, cœurs) fils par défaut ; `P2S_DUET_ENCODE_THREADS=0` revient à l'ancien comportement.
+- Vérification : B02 (Bach BWV 858), B07 (Chopin op. 53), B11 (Schubert D899/4), audio complet → MIDI et MusicXML
+  identiques entre les nouveaux défauts et l'ancienne voie (PyTorch, encodeur sur 1 fil). Temps non comparables
+  (machine chargée par un autre calcul).
