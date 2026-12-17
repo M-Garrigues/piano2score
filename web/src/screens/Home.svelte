@@ -35,8 +35,27 @@
     })
   }
 
+  let over = $state(false)
+  let input: HTMLInputElement
+
   async function pick(e: Event) {
-    const f = (e.currentTarget as HTMLInputElement).files?.[0] ?? null
+    await take((e.currentTarget as HTMLInputElement).files?.[0] ?? null)
+  }
+
+  async function drop(e: DragEvent) {
+    e.preventDefault()
+    over = false
+    if (busy) return
+    const f = e.dataTransfer?.files?.[0] ?? null
+    if (f && input) {
+      const dt = new DataTransfer()
+      dt.items.add(f)
+      input.files = dt.files
+    }
+    await take(f)
+  }
+
+  async function take(f: File | null) {
     file = f
     seconds = null
     error = ''
@@ -90,17 +109,52 @@
 
   <form class="card stack" onsubmit={submit}>
     <div>
-      <label for="file">Enregistrement</label>
-      <input id="file" type="file" accept="audio/*,video/*" onchange={pick} disabled={busy} required />
-      {#if file && seconds !== null && !problem}<p class="muted small">{duration(seconds)}</p>{/if}
+      <span class="label" id="file-label">Enregistrement</span>
+      <label
+        class="drop"
+        class:over
+        class:chosen={!!file}
+        class:disabled={busy}
+        ondragover={(e) => {
+          e.preventDefault()
+          over = !busy
+        }}
+        ondragleave={() => (over = false)}
+        ondrop={drop}
+      >
+        <input
+          bind:this={input}
+          id="file"
+          class="visually-hidden"
+          type="file"
+          accept="audio/*,video/*"
+          onchange={pick}
+          disabled={busy}
+          required
+          aria-labelledby="file-label"
+        />
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+          stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18V5l11-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" />
+        </svg>
+        {#if file}
+          <span class="name">{file.name}</span>
+          <span class="muted small">
+            {seconds !== null && !problem ? duration(seconds) + ' · ' : ''}{(file.size / 1e6).toFixed(1).replace('.', ',')} Mo · changer de fichier
+          </span>
+        {:else}
+          <span class="name">Choisir un fichier ou le déposer ici</span>
+          <span class="muted small">MP3, WAV, M4A, FLAC, MP4…</span>
+        {/if}
+      </label>
     </div>
     <div>
       <label for="title">Titre <span class="muted">(facultatif)</span></label>
-      <input id="title" maxlength="120" bind:value={title} disabled={busy} placeholder="Prélude op. 28 n° 4" />
+      <input id="title" type="text" maxlength="120" bind:value={title} disabled={busy} placeholder="Prélude op. 28 n° 4" />
     </div>
     <div>
       <label for="composer">Compositeur <span class="muted">(facultatif)</span></label>
-      <input id="composer" maxlength="120" bind:value={composer} disabled={busy} placeholder="Frédéric Chopin" />
+      <input id="composer" type="text" maxlength="120" bind:value={composer} disabled={busy} placeholder="Frédéric Chopin" />
     </div>
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -135,10 +189,77 @@
     display: grid;
     gap: 8px;
   }
+  .label {
+    display: block;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+  .drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 22px 16px;
+    text-align: center;
+    font-weight: 400;
+    color: var(--muted);
+    background: var(--paper);
+    border: 1.5px dashed var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .drop:hover,
+  .drop.over {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+  .drop.over {
+    background: var(--card);
+  }
+  .drop.chosen {
+    border-style: solid;
+    color: var(--ink);
+  }
+  .drop.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .drop:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .name {
+    font-weight: 600;
+    color: var(--ink);
+    word-break: break-word;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
   progress {
     width: 100%;
+    height: 8px;
+    appearance: none;
+    border: 0;
+    border-radius: 4px;
+    background: var(--line);
+    overflow: hidden;
   }
-  input[type='file'] {
-    width: 100%;
+  progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  progress::-webkit-progress-value {
+    background: var(--accent);
+  }
+  progress::-moz-progress-bar {
+    background: var(--accent);
   }
 </style>
