@@ -1,0 +1,965 @@
+{
+ "version": 1,
+ "description": "Banc E « sans fuite » : extraits d'environ 60 s coupés sur une barre de mesure, d'enregistrements MAESTRO v3 (splits test et validation) absents d'ASAP, d'œuvres absentes d'ASAP et absentes, avec partition, de PERiScoPe v1.0 ; partitions **kern libres (ou PDMX, signalé). Propreté par modèle : bench/e.py check, bench/results/rapport-E.md.",
+ "target_s": 60.0,
+ "max_s": 66.0,
+ "min_s": 45.0,
+ "items": [
+  {
+   "id": "E01_Bach_BWV855_fugue",
+   "work": "E01_Bach_BWV855_fugue",
+   "composer": "Johann Sebastian Bach",
+   "title": "Fugue en mi mineur BWV 855 (WTC I/10)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 804,
+    "canonical_title": "Prelude and Fugue in E Minor WTC I, BWV 855",
+    "year": 2015,
+    "audio_filename": "2015/MIDI-Unprocessed_R1_D1-9-12_mid--AUDIO-from_mp3_11_R1_2015_wav--2.wav",
+    "midi_filename": "2015/MIDI-Unprocessed_R1_D1-9-12_mid--AUDIO-from_mp3_11_R1_2015_wav--2.midi",
+    "duration_s": 201.9,
+    "search_s": [
+     140.5,
+     202
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc1f10.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 120
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_855:_Fugue",
+    "asap_pattern": "bwv_855"
+   }
+  },
+  {
+   "id": "E02_Bach_BWV877_prelude",
+   "work": "E02_Bach_BWV877_prelude",
+   "composer": "Johann Sebastian Bach",
+   "title": "Prélude en ré dièse mineur BWV 877 (WTC II/8)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 797,
+    "canonical_title": "Prelude and Fugue in D-sharp Minor, WTC II, BWV 877",
+    "year": 2013,
+    "audio_filename": "2013/ORIG-MIDI_01_7_7_13_Group__MID--AUDIO_11_R1_2013_wav--1.wav",
+    "midi_filename": "2013/ORIG-MIDI_01_7_7_13_Group__MID--AUDIO_11_R1_2013_wav--1.midi",
+    "duration_s": 388.6,
+    "search_s": [
+     0,
+     130
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc2p08.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 70
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_877",
+    "asap_pattern": "bwv_877"
+   },
+   "exclude": "partition **kern humdrum-tools wtc2p08 en une seule spine (pas de portées) et reprises *>[A,B,B] non dépliables : référence inutilisable"
+  },
+  {
+   "id": "E03_Bach_BWV877_fugue",
+   "work": "E03_Bach_BWV877_fugue",
+   "composer": "Johann Sebastian Bach",
+   "title": "Fugue en ré dièse mineur BWV 877 (WTC II/8)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 797,
+    "canonical_title": "Prelude and Fugue in D-sharp Minor, WTC II, BWV 877",
+    "year": 2013,
+    "audio_filename": "2013/ORIG-MIDI_01_7_7_13_Group__MID--AUDIO_11_R1_2013_wav--1.wav",
+    "midi_filename": "2013/ORIG-MIDI_01_7_7_13_Group__MID--AUDIO_11_R1_2013_wav--1.midi",
+    "duration_s": 388.6,
+    "search_s": [
+     129.6,
+     389
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc2f08.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 70
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_877",
+    "asap_pattern": "bwv_877"
+   }
+  },
+  {
+   "id": "E04_Bach_BWV849_prelude_a",
+   "work": "E04_Bach_BWV849_prelude",
+   "composer": "Johann Sebastian Bach",
+   "title": "Prélude en do dièse mineur BWV 849 (WTC I/4)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 780,
+    "canonical_title": "Prelude and Fugue in C-sharp Minor, WTC I, BWV 849",
+    "year": 2017,
+    "audio_filename": "2017/MIDI-Unprocessed_044_PIANO044_MID--AUDIO-split_07-06-17_Piano-e_1-04_wav--1.wav",
+    "midi_filename": "2017/MIDI-Unprocessed_044_PIANO044_MID--AUDIO-split_07-06-17_Piano-e_1-04_wav--1.midi",
+    "duration_s": 439.4,
+    "search_s": [
+     0,
+     154
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc1p04.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 90
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_849",
+    "asap_pattern": "bwv_849"
+   }
+  },
+  {
+   "id": "E05_Bach_BWV849_fugue_a",
+   "work": "E05_Bach_BWV849_fugue",
+   "composer": "Johann Sebastian Bach",
+   "title": "Fugue en do dièse mineur BWV 849 (WTC I/4)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 779,
+    "canonical_title": "Prelude and Fugue in C-sharp Minor, WTC I",
+    "year": 2008,
+    "audio_filename": "2008/MIDI-Unprocessed_17_R1_2008_01-04_ORIG_MID--AUDIO_17_R1_2008_wav--1.wav",
+    "midi_filename": "2008/MIDI-Unprocessed_17_R1_2008_01-04_ORIG_MID--AUDIO_17_R1_2008_wav--1.midi",
+    "duration_s": 322.9,
+    "search_s": [
+     121.7,
+     323
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc1f04.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 60
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_849",
+    "asap_pattern": "bwv_849"
+   }
+  },
+  {
+   "id": "E06_Scarlatti_K525",
+   "work": "E06_Scarlatti_K525",
+   "composer": "Domenico Scarlatti",
+   "title": "Sonate en fa majeur K. 525",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 92,
+    "canonical_title": "Sonata K. 525",
+    "year": 2008,
+    "audio_filename": "2008/MIDI-Unprocessed_09_R3_2008_01-07_ORIG_MID--AUDIO_09_R3_2008_wav--2.wav",
+    "midi_filename": "2008/MIDI-Unprocessed_09_R3_2008_01-07_ORIG_MID--AUDIO_09_R3_2008_wav--2.midi",
+    "duration_s": 65.9,
+    "search_s": [
+     0,
+     66
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/scarlatti-keyboard-sonatas.git",
+    "commit": "567731b13020802a422bd5aa49347ee3dac3ea25",
+    "local_dir": "kern-scarlatti-keyboard-sonatas",
+    "path": "kern/L188K525.krn",
+    "edition": "éd. Longo (Ricordi 1906-1913), encodage C. S. Sapp",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 120
+   },
+   "leak_check": {
+    "periscope_pattern": "Scarlatti.*K\\.?_?525\\b",
+    "asap_pattern": "Scarlatti"
+   }
+  },
+  {
+   "id": "E07_Scarlatti_K213",
+   "work": "E07_Scarlatti_K213",
+   "composer": "Domenico Scarlatti",
+   "title": "Sonate en ré mineur K. 213",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 114,
+    "canonical_title": "Sonata in D Minor, K. 213",
+    "year": 2018,
+    "audio_filename": "2018/MIDI-Unprocessed_Recital9-11_MID--AUDIO_09_R1_2018_wav--5.wav",
+    "midi_filename": "2018/MIDI-Unprocessed_Recital9-11_MID--AUDIO_09_R1_2018_wav--5.midi",
+    "duration_s": 214.7,
+    "search_s": [
+     0,
+     215
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "pdmx",
+    "dataset": "PDMX (Long et al., 2025), Zenodo 15571083",
+    "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+    "path": "./mxl/6/15/QmNdJ4uAzqMEatfvqR7AoHKzE6sXYFEsw2VPkYsSRXsW5h.mxl",
+    "pdmx_metadata": "./metadata/3/6362494.json",
+    "musescore_title": "Sonata in D Minor K.213 (The Lover)",
+    "license": "CC0 1.0 d'après PDMX (partition MuseScore)"
+   },
+   "excerpt": {
+    "nominal_qpm": 50
+   },
+   "leak_check": {
+    "periscope_pattern": "Scarlatti.*K\\.?_?213\\b",
+    "asap_pattern": "Scarlatti"
+   },
+   "exclude": "partition PDMX non récupérable au 17/12/2026 (Zenodo : HTTP 403 « unusual traffic » ; le miroir HF openmusic/pdmx ne contient que le JSON MusicRender) ; à réactiver si l'archive mxl redevient accessible"
+  },
+  {
+   "id": "E08_Haydn_XVI20_1_a",
+   "work": "E08_Haydn_XVI20_1",
+   "composer": "Joseph Haydn",
+   "title": "Sonate en do mineur Hob. XVI:20, I. Moderato",
+   "period": "classique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 918,
+    "canonical_title": "Sonata in C Minor, Hob. XVI:20, 1st mov.",
+    "year": 2013,
+    "audio_filename": "2013/ORIG-MIDI_01_7_7_13_Group__MID--AUDIO_14_R1_2013_wav--2.wav",
+    "midi_filename": "2013/ORIG-MIDI_01_7_7_13_Group__MID--AUDIO_14_R1_2013_wav--2.midi",
+    "duration_s": 317.5,
+    "search_s": [
+     0,
+     318
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "pdmx",
+    "dataset": "PDMX (Long et al., 2025), Zenodo 15571083",
+    "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+    "path": "./mxl/15/32/QmXMWTTSAMpaySYizDH5RsoL2PoBgYK5ZV1hXoW3MrXKjw.mxl",
+    "pdmx_metadata": "./metadata/8/6135332.json",
+    "musescore_title": "Haydn - Sonata in C minor HOB XVI/20 Movement I",
+    "license": "CC0 1.0 d'après PDMX (partition MuseScore)"
+   },
+   "excerpt": {
+    "nominal_qpm": 60
+   },
+   "leak_check": {
+    "periscope_pattern": "XVI:20",
+    "asap_pattern": "Haydn/Keyboard_Sonatas/20-"
+   },
+   "exclude": "partition PDMX non récupérable au 17/12/2026 (Zenodo : HTTP 403 « unusual traffic » ; le miroir HF openmusic/pdmx ne contient que le JSON MusicRender) ; à réactiver si l'archive mxl redevient accessible"
+  },
+  {
+   "id": "E09_Haydn_XVI20_1_b",
+   "work": "E08_Haydn_XVI20_1",
+   "composer": "Joseph Haydn",
+   "title": "Sonate en do mineur Hob. XVI:20, I. Moderato",
+   "period": "classique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 917,
+    "canonical_title": "Sonata in C Minor, First Movement",
+    "year": 2008,
+    "audio_filename": "2008/MIDI-Unprocessed_12_R1_2008_01-04_ORIG_MID--AUDIO_12_R1_2008_wav--1.wav",
+    "midi_filename": "2008/MIDI-Unprocessed_12_R1_2008_01-04_ORIG_MID--AUDIO_12_R1_2008_wav--1.midi",
+    "duration_s": 300.5,
+    "search_s": [
+     0,
+     301
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "pdmx",
+    "dataset": "PDMX (Long et al., 2025), Zenodo 15571083",
+    "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+    "path": "./mxl/15/32/QmXMWTTSAMpaySYizDH5RsoL2PoBgYK5ZV1hXoW3MrXKjw.mxl",
+    "pdmx_metadata": "./metadata/8/6135332.json",
+    "musescore_title": "Haydn - Sonata in C minor HOB XVI/20 Movement I",
+    "license": "CC0 1.0 d'après PDMX (partition MuseScore)"
+   },
+   "excerpt": {
+    "nominal_qpm": 60
+   },
+   "leak_check": {
+    "periscope_pattern": "XVI:20",
+    "asap_pattern": "Haydn/Keyboard_Sonatas/20-"
+   },
+   "exclude": "partition PDMX non récupérable au 17/12/2026 (Zenodo : HTTP 403 « unusual traffic » ; le miroir HF openmusic/pdmx ne contient que le JSON MusicRender) ; à réactiver si l'archive mxl redevient accessible"
+  },
+  {
+   "id": "E10_Haydn_XVI24_1_a",
+   "work": "E10_Haydn_XVI24_1",
+   "composer": "Joseph Haydn",
+   "title": "Sonate en ré majeur Hob. XVI:24, I. Allegro",
+   "period": "classique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 922,
+    "canonical_title": "Sonata in D Major, Hob. XVI:24",
+    "year": 2004,
+    "audio_filename": "2004/MIDI-Unprocessed_XP_19_R1_2004_01-02_ORIG_MID--AUDIO_19_R1_2004_02_Track02_wav.wav",
+    "midi_filename": "2004/MIDI-Unprocessed_XP_19_R1_2004_01-02_ORIG_MID--AUDIO_19_R1_2004_02_Track02_wav.midi",
+    "duration_s": 272.2,
+    "search_s": [
+     0,
+     272
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "pdmx",
+    "dataset": "PDMX (Long et al., 2025), Zenodo 15571083",
+    "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+    "path": "./mxl/9/37/QmRPbTsi7PMtMD7qTpF1Ke5xdAePqSoPBKAwnecBWUYf7v.mxl",
+    "pdmx_metadata": "./metadata/3/4878931.json",
+    "musescore_title": "Keyboard Sonata in D Major Haydn Hob.XVI:D1 (song_name : Hob.XVI:24)",
+    "license": "CC0 1.0 d'après PDMX (partition MuseScore)"
+   },
+   "excerpt": {
+    "nominal_qpm": 100
+   },
+   "leak_check": {
+    "periscope_pattern": "XVI:24",
+    "asap_pattern": "Haydn/Keyboard_Sonatas/24-"
+   },
+   "exclude": "partition PDMX non récupérable au 17/12/2026 (Zenodo : HTTP 403 « unusual traffic » ; le miroir HF openmusic/pdmx ne contient que le JSON MusicRender) ; à réactiver si l'archive mxl redevient accessible"
+  },
+  {
+   "id": "E11_Haydn_XVI24_1_b",
+   "work": "E10_Haydn_XVI24_1",
+   "composer": "Joseph Haydn",
+   "title": "Sonate en ré majeur Hob. XVI:24, I. Allegro",
+   "period": "classique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 921,
+    "canonical_title": "Sonata in D Major, Hob. XVI:24",
+    "year": 2004,
+    "audio_filename": "2004/MIDI-Unprocessed_XP_19_R1_2004_01-02_ORIG_MID--AUDIO_19_R1_2004_01_Track01_wav.wav",
+    "midi_filename": "2004/MIDI-Unprocessed_XP_19_R1_2004_01-02_ORIG_MID--AUDIO_19_R1_2004_01_Track01_wav.midi",
+    "duration_s": 208.3,
+    "search_s": [
+     0,
+     208
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "pdmx",
+    "dataset": "PDMX (Long et al., 2025), Zenodo 15571083",
+    "archive_url": "https://zenodo.org/records/15571083/files/mxl.tar.gz?download=1",
+    "path": "./mxl/9/37/QmRPbTsi7PMtMD7qTpF1Ke5xdAePqSoPBKAwnecBWUYf7v.mxl",
+    "pdmx_metadata": "./metadata/3/4878931.json",
+    "musescore_title": "Keyboard Sonata in D Major Haydn Hob.XVI:D1 (song_name : Hob.XVI:24)",
+    "license": "CC0 1.0 d'après PDMX (partition MuseScore)"
+   },
+   "excerpt": {
+    "nominal_qpm": 100
+   },
+   "leak_check": {
+    "periscope_pattern": "XVI:24",
+    "asap_pattern": "Haydn/Keyboard_Sonatas/24-"
+   },
+   "exclude": "partition PDMX non récupérable au 17/12/2026 (Zenodo : HTTP 403 « unusual traffic » ; le miroir HF openmusic/pdmx ne contient que le JSON MusicRender) ; à réactiver si l'archive mxl redevient accessible"
+  },
+  {
+   "id": "E12_Chopin_Rondo_op1_a",
+   "work": "E12_Chopin_Rondo_op1",
+   "composer": "Frédéric Chopin",
+   "title": "Rondo en do mineur op. 1",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 642,
+    "canonical_title": "Rondo in C Minor, Op. 1",
+    "year": 2011,
+    "audio_filename": "2011/MIDI-Unprocessed_19_R1_2011_MID--AUDIO_R1-D7_15_Track15_wav.wav",
+    "midi_filename": "2011/MIDI-Unprocessed_19_R1_2011_MID--AUDIO_R1-D7_15_Track15_wav.midi",
+    "duration_s": 610.8,
+    "search_s": [
+     0,
+     611
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/pl-wnifc/humdrum-chopin-first-editions.git",
+    "commit": "95dfb105c1669c72d10b04088566154f12d3dc1c",
+    "local_dir": "kern-humdrum-chopin-first-editions",
+    "path": "kern/001-1-BRZ.krn",
+    "edition": "première édition, encodage NIFC (Institut Fryderyk Chopin)",
+    "license": "CC BY 4.0 (NIFC)"
+   },
+   "excerpt": {
+    "nominal_qpm": 110
+   },
+   "leak_check": {
+    "periscope_pattern": "Chopin.*(Rondo.*Op\\.?_?1\\b|Op\\.?_?1[,_/]|Op\\.?_?1$)",
+    "asap_pattern": "Chopin/Rondo"
+   }
+  },
+  {
+   "id": "E13_Chopin_Rondo_op1_b",
+   "work": "E12_Chopin_Rondo_op1",
+   "composer": "Frédéric Chopin",
+   "title": "Rondo en do mineur op. 1",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 643,
+    "canonical_title": "Rondo in C minor, Op. 1",
+    "year": 2013,
+    "audio_filename": "2013/ORIG-MIDI_01_7_6_13_Group__MID--AUDIO_04_R1_2013_wav--4.wav",
+    "midi_filename": "2013/ORIG-MIDI_01_7_6_13_Group__MID--AUDIO_04_R1_2013_wav--4.midi",
+    "duration_s": 496.5,
+    "search_s": [
+     0,
+     496
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/pl-wnifc/humdrum-chopin-first-editions.git",
+    "commit": "95dfb105c1669c72d10b04088566154f12d3dc1c",
+    "local_dir": "kern-humdrum-chopin-first-editions",
+    "path": "kern/001-1-BRZ.krn",
+    "edition": "première édition, encodage NIFC (Institut Fryderyk Chopin)",
+    "license": "CC BY 4.0 (NIFC)"
+   },
+   "excerpt": {
+    "nominal_qpm": 110
+   },
+   "leak_check": {
+    "periscope_pattern": "Chopin.*(Rondo.*Op\\.?_?1\\b|Op\\.?_?1[,_/]|Op\\.?_?1$)",
+    "asap_pattern": "Chopin/Rondo"
+   }
+  },
+  {
+   "id": "E14_Chopin_Polonaise_op26_2",
+   "work": "E14_Chopin_Polonaise_op26_2",
+   "composer": "Frédéric Chopin",
+   "title": "Polonaise en mi bémol mineur op. 26 n° 2",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 632,
+    "canonical_title": "Polonaise Op. 26 in E-flat Minor",
+    "year": 2008,
+    "audio_filename": "2008/MIDI-Unprocessed_09_R2_2008_01-05_ORIG_MID--AUDIO_09_R2_2008_wav--3.wav",
+    "midi_filename": "2008/MIDI-Unprocessed_09_R2_2008_01-05_ORIG_MID--AUDIO_09_R2_2008_wav--3.midi",
+    "duration_s": 423.7,
+    "search_s": [
+     0,
+     424
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/pl-wnifc/humdrum-chopin-first-editions.git",
+    "commit": "95dfb105c1669c72d10b04088566154f12d3dc1c",
+    "local_dir": "kern-humdrum-chopin-first-editions",
+    "path": "kern/026-1-BH-002.krn",
+    "edition": "première édition, encodage NIFC (Institut Fryderyk Chopin)",
+    "license": "CC BY 4.0 (NIFC)"
+   },
+   "excerpt": {
+    "nominal_qpm": 80
+   },
+   "leak_check": {
+    "periscope_pattern": "Polonaise.*Op\\.?_?26",
+    "asap_pattern": "Chopin/Polonaises/26"
+   }
+  },
+  {
+   "id": "E15_Chopin_Polonaise_op44",
+   "work": "E15_Chopin_Polonaise_op44",
+   "composer": "Frédéric Chopin",
+   "title": "Polonaise en fa dièse mineur op. 44",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 633,
+    "canonical_title": "Polonaise Op. 44",
+    "year": 2006,
+    "audio_filename": "2006/MIDI-Unprocessed_15_R1_2006_01-05_ORIG_MID--AUDIO_15_R1_2006_02_Track02_wav.wav",
+    "midi_filename": "2006/MIDI-Unprocessed_15_R1_2006_01-05_ORIG_MID--AUDIO_15_R1_2006_02_Track02_wav.midi",
+    "duration_s": 662.0,
+    "search_s": [
+     0,
+     662
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/pl-wnifc/humdrum-chopin-first-editions.git",
+    "commit": "95dfb105c1669c72d10b04088566154f12d3dc1c",
+    "local_dir": "kern-humdrum-chopin-first-editions",
+    "path": "kern/044-1-ME.krn",
+    "edition": "première édition, encodage NIFC (Institut Fryderyk Chopin)",
+    "license": "CC BY 4.0 (NIFC)"
+   },
+   "excerpt": {
+    "nominal_qpm": 80
+   },
+   "leak_check": {
+    "periscope_pattern": "Polonaise.*Op\\.?_?44",
+    "asap_pattern": "Chopin/Polonaises/44"
+   }
+  },
+  {
+   "id": "E16_Chopin_Valse_op34_1",
+   "work": "E16_Chopin_Valse_op34_1",
+   "composer": "Frédéric Chopin",
+   "title": "Valse brillante en la bémol majeur op. 34 n° 1",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "test",
+    "maestro_row": 687,
+    "canonical_title": "Valse brillante No. 1 in A-flat Major, Op. 34",
+    "year": 2015,
+    "audio_filename": "2015/MIDI-Unprocessed_R1_D2-13-20_mid--AUDIO-from_mp3_15_R1_2015_wav--4.wav",
+    "midi_filename": "2015/MIDI-Unprocessed_R1_D2-13-20_mid--AUDIO-from_mp3_15_R1_2015_wav--4.midi",
+    "duration_s": 304.6,
+    "search_s": [
+     0,
+     305
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/pl-wnifc/humdrum-chopin-first-editions.git",
+    "commit": "95dfb105c1669c72d10b04088566154f12d3dc1c",
+    "local_dir": "kern-humdrum-chopin-first-editions",
+    "path": "kern/034_1-1-BH.krn",
+    "edition": "première édition, encodage NIFC (Institut Fryderyk Chopin)",
+    "license": "CC BY 4.0 (NIFC)"
+   },
+   "excerpt": {
+    "nominal_qpm": 160
+   },
+   "leak_check": {
+    "periscope_pattern": "Chopin.*Op\\.?_?34,?_No\\.?_?1|Chopin.*Op\\.?34/1",
+    "asap_pattern": "Chopin/Waltz"
+   }
+  },
+  {
+   "id": "E17_Chopin_Mazurka_op17_1",
+   "work": "E17_Chopin_Mazurka_op17_1",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en si bémol majeur op. 17 n° 1",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 612,
+    "canonical_title": "Mazurkas, Op. 17 (Complete)",
+    "year": 2014,
+    "audio_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.wav",
+    "midi_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.midi",
+    "duration_s": 775.9,
+    "search_s": [
+     0,
+     135
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka17-1.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 130
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?17/1",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E18_Chopin_Mazurka_op17_2",
+   "work": "E18_Chopin_Mazurka_op17_2",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en mi mineur op. 17 n° 2",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 612,
+    "canonical_title": "Mazurkas, Op. 17 (Complete)",
+    "year": 2014,
+    "audio_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.wav",
+    "midi_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.midi",
+    "duration_s": 775.9,
+    "search_s": [
+     132.9,
+     250
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka17-2.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 90
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?17/2",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E19_Chopin_Mazurka_op17_3",
+   "work": "E19_Chopin_Mazurka_op17_3",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en la bémol majeur op. 17 n° 3",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 612,
+    "canonical_title": "Mazurkas, Op. 17 (Complete)",
+    "year": 2014,
+    "audio_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.wav",
+    "midi_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.midi",
+    "duration_s": 775.9,
+    "search_s": [
+     245.7,
+     440
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka17-3.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 110
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?17/3",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E20_Chopin_Mazurka_op17_4",
+   "work": "E20_Chopin_Mazurka_op17_4",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en la mineur op. 17 n° 4",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 612,
+    "canonical_title": "Mazurkas, Op. 17 (Complete)",
+    "year": 2014,
+    "audio_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.wav",
+    "midi_filename": "2014/MIDI-UNPROCESSED_04-08-12_R3_2014_MID--AUDIO_12_R3_2014_wav--2.midi",
+    "duration_s": 775.9,
+    "search_s": [
+     434.8,
+     776
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka17-4.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 80
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?17/4",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E21_Chopin_Mazurka_op33_1",
+   "work": "E21_Chopin_Mazurka_op33_1",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en sol dièse mineur op. 33 n° 1",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 611,
+    "canonical_title": "Mazurka in G-sharp Minor, Op. 33, No. 1",
+    "year": 2008,
+    "audio_filename": "2008/MIDI-Unprocessed_07_R2_2008_01-05_ORIG_MID--AUDIO_07_R2_2008_wav--2.wav",
+    "midi_filename": "2008/MIDI-Unprocessed_07_R2_2008_01-05_ORIG_MID--AUDIO_07_R2_2008_wav--2.midi",
+    "duration_s": 94.4,
+    "search_s": [
+     0,
+     94
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka33-1.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 100
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?33/1",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E22_Chopin_Mazurka_op7_3",
+   "work": "E22_Chopin_Mazurka_op7_3",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en fa mineur op. 7 n° 3",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 610,
+    "canonical_title": "Mazurka in F Minor, Op. 7, No. 3",
+    "year": 2014,
+    "audio_filename": "2014/MIDI-UNPROCESSED_04-05_R1_2014_MID--AUDIO_05_R1_2014_wav--5.wav",
+    "midi_filename": "2014/MIDI-UNPROCESSED_04-05_R1_2014_MID--AUDIO_05_R1_2014_wav--5.midi",
+    "duration_s": 121.5,
+    "search_s": [
+     0,
+     122
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka07-3.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 130
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?7/3",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E23_Chopin_Mazurka_op6_2",
+   "work": "E23_Chopin_Mazurka_op6_2",
+   "composer": "Frédéric Chopin",
+   "title": "Mazurka en do dièse mineur op. 6 n° 2",
+   "period": "romantique",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 607,
+    "canonical_title": "Mazurka Op. 6 No. 2 in C-sharp Minor",
+    "year": 2011,
+    "audio_filename": "2011/MIDI-Unprocessed_12_R3_2011_MID--AUDIO_R3-D4_02_Track02_wav.wav",
+    "midi_filename": "2011/MIDI-Unprocessed_12_R3_2011_MID--AUDIO_R3-D4_02_Track02_wav.midi",
+    "duration_s": 137.6,
+    "search_s": [
+     0,
+     138
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/craigsapp/chopin-mazurkas.git",
+    "commit": "fc3a8fb6cba7fdad2183fee67853789bbfadb3a0",
+    "local_dir": "kern-chopin-mazurkas",
+    "path": "kern/mazurka06-2.krn",
+    "edition": "éd. Paderewski, encodage C. S. Sapp (Mazurka Project)",
+    "license": "encodage **kern C. S. Sapp (usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 120
+   },
+   "leak_check": {
+    "periscope_pattern": "Mazurkas?,_Op\\.?_?6/2",
+    "asap_pattern": "Chopin/Mazurka"
+   }
+  },
+  {
+   "id": "E24_Bach_BWV849_prelude_b",
+   "work": "E04_Bach_BWV849_prelude",
+   "composer": "Johann Sebastian Bach",
+   "title": "Prélude en do dièse mineur BWV 849 (WTC I/4)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 778,
+    "canonical_title": "Prelude and Fugue in C-sharp Minor, Book I, BWV 849",
+    "year": 2018,
+    "audio_filename": "2018/MIDI-Unprocessed_Recital4_MID--AUDIO_04_R1_2018_wav--1.wav",
+    "midi_filename": "2018/MIDI-Unprocessed_Recital4_MID--AUDIO_04_R1_2018_wav--1.midi",
+    "duration_s": 454.2,
+    "search_s": [
+     0,
+     157
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc1p04.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 90
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_849",
+    "asap_pattern": "bwv_849"
+   }
+  },
+  {
+   "id": "E25_Bach_BWV849_fugue_b",
+   "work": "E05_Bach_BWV849_fugue",
+   "composer": "Johann Sebastian Bach",
+   "title": "Fugue en do dièse mineur BWV 849 (WTC I/4)",
+   "period": "baroque",
+   "recording": {
+    "source": "maestro_v3",
+    "split": "validation",
+    "maestro_row": 771,
+    "canonical_title": "Prelude and Fugue in C-Sharp Minor, WTC I, BWV 849",
+    "year": 2014,
+    "audio_filename": "2014/MIDI-UNPROCESSED_01-03_R1_2014_MID--AUDIO_02_R1_2014_wav--1.wav",
+    "midi_filename": "2014/MIDI-UNPROCESSED_01-03_R1_2014_MID--AUDIO_02_R1_2014_wav--1.midi",
+    "duration_s": 328.5,
+    "search_s": [
+     130.3,
+     328
+    ],
+    "license": "CC BY-NC-SA 4.0 (MAESTRO v3)"
+   },
+   "score": {
+    "source": "kern",
+    "repo": "https://github.com/humdrum-tools/bach-wtc.git",
+    "commit": "0b4f4d84b90b254615e7ac09730ec473c9611cb6",
+    "local_dir": "kern-bach-wtc",
+    "path": "kern/wtc1f04.krn",
+    "edition": "Bach-Gesellschaft (domaine public), encodage Humdrum humdrum-tools/bach-wtc",
+    "license": "encodage **kern humdrum-tools (licence du dépôt : voir LICENSE ; usage interne de mesure, non redistribué)"
+   },
+   "excerpt": {
+    "nominal_qpm": 60
+   },
+   "leak_check": {
+    "periscope_pattern": "BWV_849",
+    "asap_pattern": "bwv_849"
+   }
+  }
+ ]
+}

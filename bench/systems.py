@@ -54,7 +54,7 @@ def p2s_available() -> tuple[bool, str]:
 
 
 def run_p2s(src: str, out: Path, stage: str | None = None, midi: str | None = None,
-            expect: str = "score.musicxml", force: bool = False) -> dict:
+            expect: str = "score.musicxml", force: bool = False, extra: list[str] | None = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     if _done(out, expect) and not force:
         return json.loads((out / RUN_FILE).read_text())
@@ -63,6 +63,7 @@ def run_p2s(src: str, out: Path, stage: str | None = None, midi: str | None = No
         cmd += ["--stage", stage]
     if midi:
         cmd += ["--midi", midi]
+    cmd += list(extra or [])
     print("  $", " ".join(cmd), flush=True)
     r = run_timed(cmd, timeout=P2S_TIMEOUT, log_path=str(out / "log.txt"))
     r.update(cmd=cmd, ok=(out / expect).exists())

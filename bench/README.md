@@ -3,7 +3,8 @@
 Mesure, dans l'ordre de priorité : 1) la qualité de transcription des notes, 2) la qualité de la
 partition (contenu et présentation), 3) la vitesse. Protocole : `docs/recherche/03-existant-ingestion-evaluation.md` §3.4.
 Résultats commentés : [`results/rapport.md`](results/rapport.md) (v1), [`results/rapport-v2.md`](results/rapport-v2.md)
-(v2 : mesure et armure, avant / après) et [`results/rapport-C.md`](results/rapport-C.md) (banc C, conditions réelles) ; tableaux bruts : `results/tableaux.md`, `results/*.csv`,
+(v2 : mesure et armure, avant / après), [`results/rapport-C.md`](results/rapport-C.md) (banc C, conditions réelles) et
+[`results/rapport-E.md`](results/rapport-E.md) (banc E, sans fuite : **le chiffre de partition à citer**) ; tableaux bruts : `results/tableaux.md`, `results/*.csv`,
 `results/avant_apres_v2.md` ; chiffres d'origine de la v1 : `results/v1/`.
 
 | Banc | Données | Systèmes | Métriques |
@@ -14,6 +15,7 @@ Résultats commentés : [`results/rapport.md`](results/rapport.md) (v1), [`resul
 | C1 — audio dégradé | extraits A et B + 11 dégradations reproductibles (codecs Opus/AAC, réverbération, micro de téléphone, désaccord, piano droit échantillonné, combinaison) | `p2s` (chaîne complète) | mêmes métriques que A et B, écart apparié à l'audio propre |
 | C2 — enregistrements réels | 12 enregistrements acoustiques sous licence libre (Wikimedia Commons, Musopen/archive.org), partitions **kern / PDMX ; manifeste `c2_manifest.json` | `p2s` | OMR-NED, MV2H, vérifications, F1 d'attaques approché (partition alignée par DTW) |
 | C3 — évaluation humaine | cas réels sans vérité (medley Mass Effect, local) + étalonnage C2 | `p2s` | grille 1–5 (justesse, rythme, lisibilité, mains, globale), `c3_eval_humaine/` |
+| E — sans fuite | 19 extraits de ≈ 60 s (16 œuvres : Bach, Scarlatti, Chopin) d'enregistrements MAESTRO test/validation absents d'ASAP, œuvres absentes d'ASAP et de PERiScoPe avec partition ; partitions **kern libres ; manifeste `e_manifest.json` | `p2s` (défaut), `p2s --key-authors`, Rubato | OMR-NED, MV2H, MUSTER, orthographe, vérifications (chiffrage, armure, nombre de mesures…), F1 de notes ; IC 95 % bootstrap par œuvre |
 
 ## Installation (une fois)
 
@@ -113,6 +115,38 @@ CC0 et les partitions **kern sont clonés automatiquement ; les partitions PDMX 
 - Sorties : `data/bench_c/` (audios, références), `data/bench_runs/p2s_c1|p2s_c2/` ; résultats :
   `results/bench_C1.csv`, `results/bench_C2.csv`, `results/tableaux_C.md`.
 
+## Banc E — sans fuite
+
+Les bancs B (11/12 œuvres vues par DuET) et v4 « non vu » (œuvres du test de Beyer, mais présentes avec la
+partition ASAP dans PERiScoPe et dans le split *train* de PianoCoRe) surestiment DuET ; Beat This! / Explore This!
+(`final0`) ont vu tout ASAP. Le banc E ne garde que de la musique qu'aucun modèle de la chaîne ni Rubato n'a vue.
+
+```bash
+.venv-bench/bin/python bench/run.py E                      # check, prepare, systems, eval, report
+.venv-bench/bin/python bench/run.py E --step check         # contrôle de fuite -> results/e_proprete.csv
+.venv-bench/bin/python bench/run.py E --step systems --systems p2s,p2s_keyauth   # ou rubato
+.venv-bench/bin/python bench/run.py E --step eval          # -> results/bench_E.csv, results/tableaux_E.md
+```
+
+- **Critères** (détail par modèle dans `rapport-E.md`) : enregistrement du split test (ou validation) de
+  MAESTRO v3 → jamais entraîné par Transkun ni Rubato (MAESTRO *train* seulement) ; enregistrement absent
+  d'ASAP → absent des données de Beat This! / Explore This! (leur seule source de piano classique MAESTRO) ;
+  œuvre absente d'ASAP et sans interprétation **avec partition** dans PERiScoPe v1.0 (métadonnées publiques
+  SyMuPe) → absente des données appariées de DuET, hors Gangqinpu (liste non publique : risque résiduel) ;
+  partition **kern (pas PDMX, que Rubato a vu en audio synthétique).
+- **Préparation** (`bench/e.py`) : MIDI de partition au tempo nominal aligné par DTW (début ancré, fin libre)
+  sur le MIDI de jeu MAESTRO ; reprises dépliées si le coût baisse (listes Humdrum `*>[…]` dépliées par
+  `humdrum_expand`, music21 n'y arrive pas) ; K mesures pour 45-66 s (cible 60 s) ; fin calée sur l'attaque
+  jouée la plus proche de la barre K+1. Contrôles : `note_ratio` (notes jouées / notes de partition) et
+  `align_match` (part des notes de partition retrouvées à ±250 ms) dans `results/e_excerpts.csv`.
+  Vérité de notes exacte (MIDI Disklavier recadré).
+- Exclus (champ `exclude` du manifeste) : BWV 877 prélude (encodage **kern sans portées) et les 5 extraits à partition PDMX (Scarlatti K. 213, Haydn Hob. XVI:20 et XVI:24),
+  l'archive mxl de PDMX (Zenodo) répondant HTTP 403 au 17/12/2026. Références **kern « une spine par voix »
+  (fugues) ramenées à deux portées par `two_staves`.
+- Exécutions : `data/bench_runs/e/{p2s,p2s_keyauth,rubato}/<extrait>/` ; `p2s_keyauth` réutilise le
+  `performance.mid` de `p2s` (seule l'armure change). Fils : 1 par défaut (`P2S_THREADS`, `P2S_DUET_THREADS`,
+  `BENCH_RUBATO_THREADS`).
+
 ## Arborescence
 
 - `bench/` : code (`prepare.py` données, `systems.py` exécution, `metrics.py` métriques, `evaluate.py`, `report.py`, `timed.py`).
@@ -143,7 +177,8 @@ CC0 et les partitions **kern sont clonés automatiquement ; les partitions PDMX 
 
 Banc C : licences de chaque enregistrement et partition dans `c2_manifest.json` (CC BY-SA, CC0, domaine public ;
 partitions **kern de C. S. Sapp en CC BY-NC-SA 4.0, comme ASAP) ; piano droit FreePats CC0 ; rien de tout cela
-n'est versionné, seuls les manifestes le sont.
+n'est versionné, seuls les manifestes le sont. Banc E : MAESTRO (CC BY-NC-SA) ; partitions **kern NIFC (CC BY 4.0),
+C. S. Sapp et humdrum-tools (usage interne) ; métadonnées PERiScoPe (CC BY-NC-SA) lues pour le contrôle de fuite.
 
 
 MAESTRO, ASAP et (n)ASAP sont en CC BY-NC-SA 4.0 : les données restent dans `data/` (ignoré par git), ne sont ni

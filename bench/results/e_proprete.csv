@@ -1,0 +1,24 @@
+id,split_maestro,audio_dans_asap,oeuvres_asap_motif,periscope_perf,periscope_perf_avec_partition,periscope_oeuvres,partition_source
+E01_Bach_BWV855_fugue,test,False,0,5,0,"The_Well-Tempered_Clavier,_Book_I/No._10_in_E_Minor,_BWV_855:_Fugue",kern
+E02_Bach_BWV877_prelude,test,False,0,9,0,"Das_Wohltemperierte_Klavier_Book2/Book_2,_BWV_870-893:_Fugue_in_D_sharp_minor_BWV_877; Das_Wohltemperierte_Klavier_Book2/Book_2,_BWV_870-893:_Prelude_in_D_sharp_minor_BWV_877",kern
+E03_Bach_BWV877_fugue,test,False,0,9,0,"Das_Wohltemperierte_Klavier_Book2/Book_2,_BWV_870-893:_Fugue_in_D_sharp_minor_BWV_877; Das_Wohltemperierte_Klavier_Book2/Book_2,_BWV_870-893:_Prelude_in_D_sharp_minor_BWV_877",kern
+E04_Bach_BWV849_prelude,validation,False,0,10,0,"The_Well-Tempered_Clavier,_Book_I/No._4_in_C-Sharp_Minor,_BWV_849:_Fugue; The_Well-Tempered_Clavier,_Book_I/No._4_in_C-Sharp_Minor,_BWV_849:_Prelude",kern
+E05_Bach_BWV849_fugue,validation,False,0,10,0,"The_Well-Tempered_Clavier,_Book_I/No._4_in_C-Sharp_Minor,_BWV_849:_Fugue; The_Well-Tempered_Clavier,_Book_I/No._4_in_C-Sharp_Minor,_BWV_849:_Prelude",kern
+E06_Scarlatti_K525,test,False,0,0,0,,kern
+E07_Scarlatti_K213,test,False,0,0,0,,pdmx
+E08_Haydn_XVI20_1_a,test,False,0,2,0,"Piano_Sonata_in_C_Minor,_Hob._XVI:20:_I._Moderato/II._Andante_con_moto",pdmx
+E09_Haydn_XVI20_1_b,test,False,0,2,0,"Piano_Sonata_in_C_Minor,_Hob._XVI:20:_I._Moderato/II._Andante_con_moto",pdmx
+E10_Haydn_XVI24_1_a,test,False,0,6,0,"Piano_Sonata_in_D_Major,_Hob.XVI:24/24:_1._Allegro; Piano_Sonata_in_D_Major,_Hob.XVI:24/24:_2._Adagio; Piano_Sonata_in_D_Major,_Hob.XVI:24/24:_3._Finale(Presto)",pdmx
+E11_Haydn_XVI24_1_b,validation,False,0,6,0,"Piano_Sonata_in_D_Major,_Hob.XVI:24/24:_1._Allegro; Piano_Sonata_in_D_Major,_Hob.XVI:24/24:_2._Adagio; Piano_Sonata_in_D_Major,_Hob.XVI:24/24:_3._Finale(Presto)",pdmx
+E12_Chopin_Rondo_op1_a,test,False,0,5,0,"Rondeau_in_C_minor,_Op._1",kern
+E13_Chopin_Rondo_op1_b,test,False,0,5,0,"Rondeau_in_C_minor,_Op._1",kern
+E14_Chopin_Polonaise_op26_2,test,False,0,20,0,"Polonaise_No.1_in_C_Sharp_Minor,_Op.26_No.1; Polonaise_No.2_in_E_flat_minor,_Op.26_No.2",kern
+E15_Chopin_Polonaise_op44,test,False,0,19,0,"Polonaise_No.5_in_F_sharp_minor,_Op.44",kern
+E16_Chopin_Valse_op34_1,test,False,0,20,0,"Waltz_No._2_in_A-Flat_Major,_Op._34,_No._1,_""Valse_brillante""",kern
+E17_Chopin_Mazurka_op17_1,validation,False,0,0,0,,kern
+E18_Chopin_Mazurka_op17_2,validation,False,0,11,0,"Mazurkas,_Op.17/2._Lento,_ma_non_troppo_(E_minor)",kern
+E19_Chopin_Mazurka_op17_3,validation,False,0,8,0,"Mazurkas,_Op.17/3._Legato_assai_(A_flat_major)",kern
+E20_Chopin_Mazurka_op17_4,validation,False,0,24,0,"Mazurkas,_Op.17/4._Lento,_ma_non_troppo_(A_minor)",kern
+E21_Chopin_Mazurka_op33_1,validation,False,0,0,0,,kern
+E22_Chopin_Mazurka_op7_3,validation,False,0,0,0,,kern
+E23_Chopin_Mazurka_op6_2,validation,False,0,0,0,,kern
