@@ -19,5 +19,6 @@ pdf = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pag
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000d49444154789c63f8ffff3f0005fe02fea7d6a4ea0000000049454e44ae426082"))
 (out / "review.json").write_text("[]")
-(out / "run.json").write_text(json.dumps({"steps": {"score": {"backend": "duet"}},
+lang = sys.argv[3] if len(sys.argv) > 3 else "fr"
+(out / "run.json").write_text(json.dumps({"lang": lang, "steps": {"score": {"backend": "duet"}},
                                           "timings": {"total": 1.0, "audio_duration": 1.0}}))

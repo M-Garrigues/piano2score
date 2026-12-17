@@ -55,6 +55,18 @@ MAELZEL = (40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 8
            192, 200, 208)
 
 FOOTER_TEXT = "Transcription automatique piano2score"
+LANGS = ("fr", "en")
+# Textes imprimés sur la partition, par langue (`lang`, défaut fr ; le service web transmet celle du site).
+TEXTS = {
+    "fr": {"footer": FOOTER_TEXT, "title": "Transcription pour piano", "performer": "Interprétation : {}",
+           "toc": "Sommaire", "source": "Source : {}"},
+    "en": {"footer": "Automatic transcription by piano2score", "title": "Piano transcription",
+           "performer": "Performed by {}", "toc": "Contents", "source": "Source: {}"},
+}
+
+
+def text(lang: str, key: str) -> str:
+    return TEXTS.get(lang, TEXTS["fr"])[key]
 
 
 @dataclass
@@ -65,13 +77,14 @@ class Metadata:
     arranger: str | None = None          # affiché « Arr. … »
     performer: str | None = None         # affiché « Interprétation : … » (si pas d'arrangeur)
     source_url: str | None = None
+    lang: str = "fr"                     # langue des textes imprimés (TEXTS)
     extra: dict = field(default_factory=dict)
 
     def left_credit(self) -> str | None:
         if self.arranger:
             return f"Arr. {self.arranger}"
         if self.performer:
-            return f"Interprétation : {self.performer}"
+            return text(self.lang, "performer").format(self.performer)
         return None
 
 

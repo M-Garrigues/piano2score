@@ -1,4 +1,5 @@
 // Client de l'API (contrat : docs/api.md). Même origine : /api derrière CloudFront, proxy Vite en dev.
+import { DICTS, i18n, type Lang } from './i18n.svelte'
 
 export type Status = 'awaiting_upload' | 'queued' | 'running' | 'done' | 'failed' | 'expired'
 
@@ -98,38 +99,15 @@ export function uploadFile(up: Upload, file: File, onProgress: (ratio: number) =
   })
 }
 
-const MESSAGES: Record<string, string> = {
-  network: 'Pas de réseau. Vérifie ta connexion et réessaie.',
-  internal: 'Quelque chose a cassé de notre côté. Réessaie dans un instant.',
-  unauthenticated: 'Ta session a expiré : reconnecte-toi.',
-  bad_origin: 'Requête refusée. Recharge la page.',
-  bot_check_failed: 'La vérification anti-robot a échoué. Refais-la puis réessaie.',
-  not_found: 'Introuvable. Le lien est peut-être faux ou périmé.',
-  rate_limited: 'Trop de tentatives. Patiente un peu avant de réessayer.',
-  quota_exceeded: 'Tu as atteint ton nombre de partitions pour aujourd’hui. Reviens demain.',
-  ip_quota_exceeded: 'Trop de partitions ont déjà été créées depuis ce réseau aujourd’hui. Reviens demain.',
-  service_busy: 'Le service a atteint son plafond de partitions pour aujourd’hui, tous visiteurs confondus. Reviens demain.',
-  too_large: 'Fichier trop lourd.',
-  too_long: 'Enregistrement trop long.',
-  upload_missing: 'Le fichier n’est pas arrivé. Recommence l’envoi.',
-  upload_failed: 'L’envoi du fichier a échoué. Réessaie.',
-  job_running: 'Calcul en cours : attends la fin pour supprimer.',
-}
-
-const FIELDS: Record<string, string> = {
-  email: 'Cette adresse email ne semble pas valide.',
-  filename: 'Format non pris en charge (audio ou vidéo : mp3, wav, flac, ogg, m4a, mp4, mov, webm…).',
-  title: 'Titre trop long (120 caractères au plus).',
-  composer: 'Compositeur trop long (120 caractères au plus).',
-  t: 'Ce lien n’est plus valable (15 minutes, une seule fois). Redemande un lien.',
-}
-
 /** Message à montrer pour une erreur d'API. */
-export function errorMessage(e: unknown): string {
+export function errorMessage(e: unknown, lang: Lang = i18n.lang): string {
+  const d = DICTS[lang]
+  const messages = d.errors as Record<string, string>
+  const fields = d.fields as Record<string, string>
   if (e instanceof ApiError) {
-    if (e.code === 'invalid_input' && e.field && FIELDS[e.field]) return FIELDS[e.field]
-    if (e.code === 'invalid_input') return 'Saisie invalide.'
-    return MESSAGES[e.code] ?? MESSAGES.internal
+    if (e.code === 'invalid_input' && e.field && fields[e.field]) return fields[e.field]
+    if (e.code === 'invalid_input') return d.errors.invalid
+    return messages[e.code] ?? d.errors.internal
   }
-  return MESSAGES.internal
+  return d.errors.internal
 }

@@ -14,6 +14,7 @@ import storage
 import store
 from web import ApiError, Req, Resp, bad, log, route
 
+LANGS = ("fr", "en")
 EXTENSIONS = {"mp3", "wav", "flac", "ogg", "oga", "opus", "m4a", "aac", "mp4", "m4v", "mov", "webm", "mkv"}
 STALE_GRACE = 120          # s ajoutées au timeout du worker avant de déclarer une tâche perdue
 QUEUE_MAX = 3 * 3600       # s : au-delà, une tâche jamais démarrée est abandonnée (âge max des événements)
@@ -168,6 +169,9 @@ def create_job(req: Req):
     b = req.body
     title, composer = _clean(b.get("title"), 120, "title"), _clean(b.get("composer"), 120, "composer")
     filename = _clean(b.get("filename"), 200, "filename")
+    lang = b.get("lang") or "fr"  # langue du site : textes imprimés sur la partition
+    if lang not in LANGS:
+        raise bad("lang")
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in EXTENSIONS:
         raise bad("filename")
@@ -199,7 +203,8 @@ def create_job(req: Req):
             raise ApiError(429, code)
     jid = f"{int(req.now.timestamp() * 1000):011x}{secrets.token_hex(4)}"
     job = {"id": jid, "status": "awaiting_upload", "title": title, "composer": composer, "filename": filename,
-           "ext": ext, "size": size, "duration": Decimal(str(round(float(duration), 1))) if duration is not None else None,
+           "ext": ext, "lang": lang,
+           "size": size, "duration": Decimal(str(round(float(duration), 1))) if duration is not None else None,
            "created": req.ts, "expires": req.ts + lim["result_hours"] * 3600,
            "ttl": req.ts + lim["result_hours"] * 3600 + 86400}
     store.put_job(uid, {k: v for k, v in job.items() if v is not None})

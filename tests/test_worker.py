@@ -6,8 +6,9 @@ from conftest import NOW, Client
 import worker
 
 
-def _queued_job(c, capsys, filename="Prélude.mp3"):
-    out = c.call("POST", "/api/jobs", {"filename": filename, "size": 10, "title": "Prélude", "turnstile": "x"})[1]
+def _queued_job(c, capsys, filename="Prélude.mp3", **kw):
+    body = {"filename": filename, "size": 10, "title": "Prélude", "turnstile": "x", **kw}
+    out = c.call("POST", "/api/jobs", body)[1]
     jid = out["job"]["id"]
     boto3.client("s3").put_object(Bucket="p2s-data-test", Key=out["upload"]["fields"]["key"], Body=b"0123456789")
     c.call("POST", f"/api/jobs/{jid}/start", {})
@@ -68,3 +69,28 @@ def test_worker_pipeline_failure_is_recorded(aws, capsys, monkeypatch):
 def test_safe_stem():
     assert worker.safe_stem("Chopin – Nocturne op.9/2 (live).mp4") == "Chopin Nocturne op 9 2 live"
     assert worker.safe_stem("../../") == "enregistrement"
+
+
+def test_worker_passes_lang_to_pipeline(aws, capsys, monkeypatch):
+    monkeypatch.setattr(worker, "probe_duration", lambda p: 95.0)
+    seen = []
+    real = worker.run_pipeline
+    monkeypatch.setattr(worker, "run_pipeline", lambda *a, **k: seen.append(a[5:] or k) or real(*a, **k))
+    c = Client()
+    for lang in ("en", None):
+        uid, jid = _queued_job(c, capsys, **({"lang": lang} if lang else {}))
+        assert worker.process(uid, jid, 900, _aws()) == "done"
+    assert seen == [("en",), ("fr",)]
+
+
+def test_pipeline_command_carries_lang(monkeypatch, tmp_path):
+    calls = []
+
+    class R:
+        returncode = 0
+
+    monkeypatch.delenv("P2S_FAKE_PIPELINE", raising=False)
+    monkeypatch.setattr(worker.subprocess, "run", lambda cmd, **k: calls.append(cmd) or R())
+    worker.run_pipeline(tmp_path / "a.mp3", tmp_path, "T", "", 10, "en")
+    worker.run_pipeline(tmp_path / "a.mp3", tmp_path, "T", "", 10, "xx")
+    assert calls[0][-2:] == ["--lang", "en"] and calls[1][-2:] == ["--lang", "fr"]

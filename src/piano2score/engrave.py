@@ -2,8 +2,8 @@
 
 - Mise en page A4, police SMuFL Leipzig, sauts de système lus dans le MusicXML (règle
   `breaks` de polish.py, option Verovio `breaks: line`) ; sinon sauts automatiques.
-- Pied de page ajouté à chaque page SVG : « Transcription automatique piano2score » et
-  « page n / N » ; le numéro de page que Verovio place en en-tête est retiré.
+- Pied de page ajouté à chaque page SVG : « Transcription automatique piano2score » (ou en
+  anglais avec lang="en") et « page n / N » ; le numéro de page que Verovio place en en-tête est retiré.
 - Livre à chapitres : page de titre avec table des matières, puis chaque chapitre sur une
   nouvelle page avec son propre titre.
 
@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .polish import FOOTER_TEXT, Metadata
+from .polish import FOOTER_TEXT, Metadata, text as tr
 
 # A4 en dixièmes de mm (unités Verovio) ; scale 40 = portée d'environ 6,4 mm à l'impression.
 DEFAULT_OPTIONS = {
@@ -192,16 +192,18 @@ def svg_to_png(svg: str, png_path: Path, width: int = 1240) -> None:
                      output_width=width, background_color="white")
 
 
-def decorate_all(raw: list[str], first_page: int = 1, total: int | None = None) -> list[str]:
+def decorate_all(raw: list[str], first_page: int = 1, total: int | None = None,
+                 lang: str = "fr") -> list[str]:
     total = total or (first_page - 1 + len(raw))
-    return [decorate(s, first_page + i, total, keep_header=(i == 0)) for i, s in enumerate(raw)]
+    return [decorate(s, first_page + i, total, keep_header=(i == 0), footer=tr(lang, "footer"))
+            for i, s in enumerate(raw)]
 
 
 def run(musicxml: Path, out_dir: Path, preview_png: bool = True, keep_svg: bool = False,
-        pdf_name: str = "score.pdf", png_name: str = "score-page1.png") -> dict:
+        pdf_name: str = "score.pdf", png_name: str = "score-page1.png", lang: str = "fr") -> dict:
     _prepare_fonts()
     raw = render_svgs(musicxml)
-    svgs = decorate_all(raw)
+    svgs = decorate_all(raw, lang=lang)
     if keep_svg:
         for i, s in enumerate(svgs, 1):
             (out_dir / f"score-{i}.svg").write_text(s, encoding="utf-8")
@@ -239,7 +241,7 @@ def title_page_svg(meta: Metadata, toc: list[dict], page_no: int = 1, total: int
         text(W / 2, y, meta.composer, 15, "middle")
         y += 26
     y += 50
-    text(90, y, "Sommaire", 19, weight="bold")
+    text(90, y, tr(meta.lang, "toc"), 19, weight="bold")
     out.append(f'<line x1="90" y1="{y + 10}" x2="{W - 90}" y2="{y + 10}" stroke="#000" '
                'stroke-width="0.8"/>')
     y += 44
@@ -257,9 +259,9 @@ def title_page_svg(meta: Metadata, toc: list[dict], page_no: int = 1, total: int
                    f'y2="{y - 3}" stroke="#999" stroke-width="1" stroke-dasharray="1,4"/>')
         y += step
     if meta.source_url:
-        text(W / 2, H - 110, f"Source : {meta.source_url}", 10, "middle", fill="#555")
+        text(W / 2, H - 110, tr(meta.lang, "source").format(meta.source_url), 10, "middle", fill="#555")
     out.append("</svg>")
-    return decorate("\n".join(out), page_no, total, keep_header=True)
+    return decorate("\n".join(out), page_no, total, keep_header=True, footer=tr(meta.lang, "footer"))
 
 
 def build_book(meta: Metadata, chapters: list[dict], pdf_path: Path,
@@ -274,7 +276,7 @@ def build_book(meta: Metadata, chapters: list[dict], pdf_path: Path,
     svgs = [title_page_svg(meta, toc, 1, total)]
     page = 2
     for c in chapters:
-        svgs += decorate_all(c["raw_svgs"], first_page=page, total=total)
+        svgs += decorate_all(c["raw_svgs"], first_page=page, total=total, lang=meta.lang)
         page += len(c["raw_svgs"])
     svgs_to_pdf(svgs, pdf_path)
     if preview_dir is not None:

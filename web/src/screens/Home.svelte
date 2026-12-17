@@ -1,7 +1,8 @@
 <script lang="ts">
   // Accueil : dépôt d'un enregistrement (titre et compositeur facultatifs) et liste de mes partitions récentes.
   import { api, errorMessage, uploadFile, type Job, type Upload } from '../lib/api'
-  import { checkFile, dateTime, duration, isActive, STATUS } from '../lib/format'
+  import { checkFile, dateTime, duration, isActive, megabytes } from '../lib/format'
+  import { i18n, t } from '../lib/i18n.svelte'
   import { navigate } from '../lib/router.svelte'
   import { session } from '../lib/session.svelte'
   import Turnstile from '../lib/Turnstile.svelte'
@@ -18,7 +19,7 @@
   let token = $state('') // Turnstile : exigé à chaque création
   let turnstile: Turnstile | undefined = $state()
 
-  const problem = $derived(file ? checkFile(file.name, file.size, seconds, me.limits) : null)
+  const problem = $derived(file ? checkFile(file.name, file.size, seconds, me.limits, i18n.lang) : null)
   const left = $derived(Math.max(0, me.limits.jobs_per_day - me.jobs_today))
 
   /** Durée lue par le navigateur (null si le format ne le permet pas : le serveur vérifiera). */
@@ -79,6 +80,7 @@
         title: title.trim() || null,
         composer: composer.trim() || null,
         turnstile: token,
+        lang: i18n.lang, // textes imprimés sur la partition
       })
       me.jobs_today += 1
       await uploadFile(upload, file, (r) => (sent = r))
@@ -106,19 +108,13 @@
 </script>
 
 <div class="narrow stack">
-  <h1>Nouvelle partition</h1>
-  <p>
-    Envoie un enregistrement de piano solo : quelques minutes plus tard, tu récupères la partition en PDF, en
-    MusicXML et en MIDI.{me.mode === 'open' ? ' Sans compte ni email.' : ''}
-  </p>
-  <p class="muted">
-    Piano solo, audio ou vidéo, {duration(me.limits.max_seconds)} au plus. Le calcul prend à peu près la durée de
-    l’enregistrement. Tes fichiers sont supprimés au bout de {me.limits.result_hours} h.
-  </p>
+  <h1>{t().home.title}</h1>
+  <p>{t().home.intro}{me.mode === 'open' ? t().home.noAccount : ''}</p>
+  <p class="muted">{t().home.limits(duration(me.limits.max_seconds), me.limits.result_hours)}</p>
 
   <form class="card stack" onsubmit={submit}>
     <div>
-      <span class="label" id="file-label">Enregistrement</span>
+      <span class="label" id="file-label">{t().home.recording}</span>
       <label
         class="drop"
         class:over
@@ -149,43 +145,43 @@
         {#if file}
           <span class="name">{file.name}</span>
           <span class="muted small">
-            {seconds !== null && !problem ? duration(seconds) + ' · ' : ''}{(file.size / 1e6).toFixed(1).replace('.', ',')} Mo · changer de fichier
+            {seconds !== null && !problem ? duration(seconds) + ' · ' : ''}{megabytes(file.size, 1)} · {t().home.change}
           </span>
         {:else}
-          <span class="name">Choisir un fichier ou le déposer ici</span>
-          <span class="muted small">MP3, WAV, M4A, FLAC, MP4…</span>
+          <span class="name">{t().home.choose}</span>
+          <span class="muted small">{t().home.formats}</span>
         {/if}
       </label>
     </div>
     <div>
-      <label for="title">Titre <span class="muted">(facultatif)</span></label>
-      <input id="title" type="text" maxlength="120" bind:value={title} disabled={busy} placeholder="Prélude op. 28 n° 4" />
+      <label for="title">{t().home.titleLabel} <span class="muted">{t().home.optional}</span></label>
+      <input id="title" type="text" maxlength="120" bind:value={title} disabled={busy} placeholder={t().home.titlePlaceholder} />
     </div>
     <div>
-      <label for="composer">Compositeur <span class="muted">(facultatif)</span></label>
-      <input id="composer" type="text" maxlength="120" bind:value={composer} disabled={busy} placeholder="Frédéric Chopin" />
+      <label for="composer">{t().home.composerLabel} <span class="muted">{t().home.optional}</span></label>
+      <input id="composer" type="text" maxlength="120" bind:value={composer} disabled={busy} placeholder={t().home.composerPlaceholder} />
     </div>
     <Turnstile bind:this={turnstile} bind:token bind:error />
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if busy}
-      <progress max="1" value={sent} aria-label="Envoi du fichier"></progress>
+      <progress max="1" value={sent} aria-label={t().home.uploading}></progress>
     {/if}
     <button class="primary" disabled={busy || !file || !!problem || !token || left === 0}>
-      {busy ? 'Envoi…' : 'Créer la partition'}
+      {busy ? t().home.sending : t().home.submit}
     </button>
     <p class="muted small">
-      {left === 0 ? 'Plus de partition possible aujourd’hui : reviens demain.' : `Encore ${left} aujourd’hui.`}
+      {left === 0 ? t().home.noneLeft : t().home.left(left)}
     </p>
   </form>
 
   {#if jobs.length}
-    <h2>Mes partitions</h2>
+    <h2>{t().home.mine}</h2>
     <ul class="jobs">
       {#each jobs as j (j.id)}
         <li class="card spread">
-          <a href={`/p/${j.id}`}>{j.title || j.filename || 'Sans titre'}</a>
-          <span class="small muted">{STATUS[j.status]} · {dateTime(j.created)}</span>
+          <a href={`/p/${j.id}`}>{j.title || j.filename || t().home.untitled}</a>
+          <span class="small muted">{t().status[j.status]} · {dateTime(j.created)}</span>
         </li>
       {/each}
     </ul>

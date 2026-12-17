@@ -6,6 +6,9 @@ import '@fontsource/ibm-plex-sans/latin-500.css'
 import '@fontsource/ibm-plex-sans/latin-600.css'
 import './app.css'
 import App from './App.svelte'
+import { applyDocument } from './lib/i18n.svelte'
+
+applyDocument() // <html lang>, titre et description selon la langue détectée ou choisie
 
 mount(App, { target: document.getElementById('app')! })
 

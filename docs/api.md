@@ -57,12 +57,15 @@ Mode email seulement (404 `not_found` en mode open) :
 `status` : `awaiting_upload` → `queued` → `running` → `done` | `failed` ; `expired` après `expires`
 (48 h). `error` (si `failed`) : `too_long`, `unreadable`, `timeout`, `internal`, `upload_missing`, `expired`.
 
-1. `POST /api/jobs` `{"filename", "size", "turnstile", "duration"?, "title"?, "composer"?}` → **201**
+1. `POST /api/jobs` `{"filename", "size", "turnstile", "duration"?, "title"?, "composer"?, "lang"?}` → **201**
    `{"job": Job, "upload": {"url", "fields"}}`. `turnstile` : jeton Cloudflare Turnstile, à usage unique,
    exigé à chaque création. Puis plafonds du jour : identité, IP, global (une unité prise est rendue si un
    plafond suivant refuse). Extensions : mp3, wav, flac,
    ogg, oga, opus, m4a, aac, mp4, m4v, mov, webm, mkv. `duration` (lue par le navigateur) permet un refus
-   immédiat ; le worker la revérifie (ffprobe).
+   immédiat ; le worker la revérifie (ffprobe). `lang` : `"fr"` (défaut, aussi si absent ou `null`) ou `"en"`,
+   langue du site transmise au worker pour les textes imprimés sur la partition (pied de page « Transcription
+   automatique piano2score » / « Automatic transcription by piano2score », sommaire, titre par défaut) ;
+   autre valeur → 422 `invalid_input` (`field: "lang"`).
 2. Le navigateur dépose le fichier : `POST upload.url` en `multipart/form-data` (`fields` puis `file`),
    valable 15 min, taille bornée par S3.
 3. `POST /api/jobs/{id}/start` `{}` → **200** `Job` (`queued`) ; idempotent. Invoque le worker en asynchrone.

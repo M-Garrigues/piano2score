@@ -68,6 +68,21 @@ def test_job_validation(aws):
     assert _new_job(c, duration=601.5)[1]["error"] == "too_long"
     assert _new_job(c, title="x" * 121)[1] == {"error": "invalid_input", "field": "title"}
     assert _new_job(c, size=True)[0] == 422
+    assert _new_job(c, lang="de")[1] == {"error": "invalid_input", "field": "lang"}
+    assert _new_job(c, lang=["en"])[1] == {"error": "invalid_input", "field": "lang"}
+
+
+def test_job_lang_stored_default_fr(aws):
+    c = Client()
+    uid = None
+    for lang, expected in ((None, "fr"), ("en", "en"), ("fr", "fr")):
+        kw = {"lang": lang} if lang else {}
+        status, out = _new_job(c, **kw)
+        assert status == 201
+        uid = uid or _uid(c)
+        item = boto3.resource("dynamodb").Table("piano2score").get_item(
+            Key={"pk": f"USER#{uid}", "sk": f"JOB#{out['job']['id']}"})["Item"]
+        assert item["lang"] == expected
 
 
 def test_daily_caps_per_token_ip_and_global(aws, monkeypatch):

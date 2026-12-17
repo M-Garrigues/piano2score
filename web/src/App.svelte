@@ -3,6 +3,7 @@
   import { api } from './lib/api'
   import { match, navigate, route } from './lib/router.svelte'
   import { loadMe, session } from './lib/session.svelte'
+  import { i18n, LANGS, setLang, t } from './lib/i18n.svelte'
   import Connexion from './screens/Connexion.svelte'
   import Home from './screens/Home.svelte'
   import Job from './screens/Job.svelte'
@@ -38,19 +39,19 @@
   }
 </script>
 
-<a class="skip visually-hidden" href="#main">Aller au contenu</a>
+<a class="skip visually-hidden" href="#main">{t().app.skip}</a>
 <header class="top">
-  <a href="/" class="home brand" aria-label="piano2score, accueil">piano2score</a>
+  <a href="/" class="home brand" aria-label={t().app.home}>piano2score</a>
   {#if session.me?.email}
-    <button class="link" onclick={logout}>Déconnexion</button>
+    <button class="link" onclick={logout}>{t().app.logout}</button>
   {/if}
 </header>
 
 <main id="main" class="page">
   {#if failed}
-    <p class="error">Impossible de joindre piano2score. Vérifie ta connexion puis recharge la page.</p>
+    <p class="error">{t().app.unreachable}</p>
   {:else if !session.loaded}
-    <p class="muted" aria-live="polite">Chargement…</p>
+    <p class="muted" aria-live="polite">{t().app.loading}</p>
   {:else if current.pub}
     <current.screen {...current.params} />
   {:else if !session.me}
@@ -61,7 +62,18 @@
 </main>
 
 <footer class="foot small muted">
-  Usage personnel et non commercial · <a href="/mentions-legales">Mentions légales et licences</a>
+  <span>{t().app.personal} · <a href="/mentions-legales">{t().app.legal}</a></span>
+  <span class="langs" role="group" aria-label={t().app.language}>
+    {#each LANGS as l, i (l)}
+      {#if i}<span aria-hidden="true">|</span>{/if}
+      <button
+        class="link"
+        lang={l}
+        aria-pressed={i18n.lang === l}
+        onclick={() => setLang(l)}>{l.toUpperCase()}</button
+      >
+    {/each}
+  </span>
 </footer>
 
 <style>
@@ -82,8 +94,27 @@
     letter-spacing: -0.5px;
   }
   .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
     max-width: 720px;
     margin: 48px auto 24px;
     padding: 0 16px;
+  }
+  .langs {
+    margin-left: auto;
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+  .langs button {
+    font-size: inherit;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .langs button[aria-pressed='true'] {
+    color: var(--ink);
+    font-weight: 600;
   }
 </style>

@@ -1,9 +1,10 @@
 // Formats et règles d'affichage, sans dépendance au DOM (testés par format.test.ts).
 import type { Job, Limits } from './api'
+import { DICTS, i18n, LOCALES, type Lang } from './i18n.svelte'
 
 export const EXTENSIONS = ['mp3', 'wav', 'flac', 'ogg', 'oga', 'opus', 'm4a', 'aac', 'mp4', 'm4v', 'mov', 'webm', 'mkv']
 
-/** 95.4 → « 1 min 35 s », 600 → « 10 min ». */
+/** 95.4 → « 1 min 35 s », 600 → « 10 min » (même notation en anglais). */
 export function duration(s: number): string {
   const t = Math.round(s)
   const m = Math.floor(t / 60)
@@ -12,17 +13,26 @@ export function duration(s: number): string {
   return r ? `${m} min ${r} s` : `${m} min`
 }
 
-export function megabytes(bytes: number): string {
-  return `${Math.round(bytes / 2 ** 20)} Mo`
+/** Taille en Mio : « 5,2 Mo » / « 5.2 MB » (digits décimales). */
+export function megabytes(bytes: number, digits = 0, lang: Lang = i18n.lang): string {
+  const n = new Intl.NumberFormat(LOCALES[lang], { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  return `${n.format(bytes / 2 ** 20)} ${DICTS[lang].units.mb}`
 }
 
 /** Erreur à afficher avant l'envoi, ou null si le fichier est acceptable. */
-export function checkFile(name: string, size: number, seconds: number | null, lim: Limits): string | null {
+export function checkFile(
+  name: string,
+  size: number,
+  seconds: number | null,
+  lim: Limits,
+  lang: Lang = i18n.lang,
+): string | null {
+  const d = DICTS[lang].file
   const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : ''
-  if (!EXTENSIONS.includes(ext)) return 'Format non pris en charge : envoie un fichier audio ou vidéo (mp3, wav, m4a, mp4…).'
-  if (size > lim.max_bytes) return `Fichier trop lourd (${megabytes(size)}, maximum ${megabytes(lim.max_bytes)}).`
+  if (!EXTENSIONS.includes(ext)) return d.badFormat
+  if (size > lim.max_bytes) return d.tooBig(megabytes(size, 0, lang), megabytes(lim.max_bytes, 0, lang))
   if (seconds !== null && seconds > lim.max_seconds + 1)
-    return `Enregistrement trop long (${duration(seconds)}, maximum ${duration(lim.max_seconds)}). Coupe-le en plusieurs morceaux.`
+    return d.tooLong(duration(seconds), duration(lim.max_seconds))
   return null
 }
 
@@ -33,28 +43,16 @@ export function progress(job: Pick<Job, 'status' | 'eta_seconds' | 'elapsed_seco
   return Math.min(0.97, (job.elapsed_seconds ?? 0) / job.eta_seconds)
 }
 
-export const STATUS: Record<Job['status'], string> = {
-  awaiting_upload: 'Envoi en cours',
-  queued: 'En file d’attente',
-  running: 'Calcul en cours',
-  done: 'Prête',
-  failed: 'Échec',
-  expired: 'Expirée',
-}
-
-export const JOB_ERRORS: Record<string, string> = {
-  too_long: 'Enregistrement trop long.',
-  unreadable: 'Fichier illisible ou sans piste audio.',
-  timeout: 'Le calcul a pris trop de temps. Essaie un extrait plus court.',
-  internal: 'Le calcul a échoué. Réessaie, ou essaie un autre enregistrement.',
-  upload_missing: 'Le fichier n’est jamais arrivé.',
-  expired: 'La file d’attente était trop longue. Relance plus tard.',
+/** Message d'échec d'une tâche (code inconnu → message générique). */
+export function jobError(code: string | null, lang: Lang = i18n.lang): string {
+  const e = DICTS[lang].jobErrors as Record<string, string>
+  return e[code ?? 'internal'] ?? e.internal
 }
 
 export function isActive(status: Job['status']): boolean {
   return status === 'awaiting_upload' || status === 'queued' || status === 'running'
 }
 
-export function dateTime(iso: string): string {
-  return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+export function dateTime(iso: string, lang: Lang = i18n.lang): string {
+  return new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }

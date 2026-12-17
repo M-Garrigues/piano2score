@@ -74,7 +74,7 @@ def probe_duration(path: Path) -> float | None:
         return None
 
 
-def run_pipeline(src: Path, out: Path, title: str, composer: str, timeout: float) -> dict:
+def run_pipeline(src: Path, out: Path, title: str, composer: str, timeout: float, lang: str = "fr") -> dict:
     """Chaîne complète dans un sous-processus (délai dur, mémoire rendue à la fin). Lève en cas d'échec."""
     python = os.environ.get("P2S_PYTHON", sys.executable)  # dev local : le .venv de la chaîne
     cmd = [python, "-m", "piano2score.cli", str(src), "-o", str(out)]
@@ -82,8 +82,9 @@ def run_pipeline(src: Path, out: Path, title: str, composer: str, timeout: float
         cmd += ["--title", title]
     if composer:
         cmd += ["--composer", composer]
+    cmd += ["--lang", lang if lang in ("fr", "en") else "fr"]  # pied de page, sommaire
     if os.environ.get("P2S_FAKE_PIPELINE"):  # tests et dev sans modèles : partition factice
-        cmd = [sys.executable, str(Path(__file__).with_name("fake_pipeline.py")), str(src), str(out)]
+        cmd = [sys.executable, str(Path(__file__).with_name("fake_pipeline.py")), str(src), str(out), cmd[-1]]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     if r.returncode != 0:
         raise RuntimeError(f"p2s code {r.returncode} : {r.stderr[-2000:]}")
@@ -132,7 +133,8 @@ def process(uid: str, jid: str, remaining_s: float, aws=None) -> str:
                               UpdateExpression="SET #d = :d", ExpressionAttributeNames={"#d": "duration"},
                               ExpressionAttributeValues={":d": _dec(round(duration, 1))})
             budget = remaining_s - MARGIN_S - (time.monotonic() - t0)
-            run = run_pipeline(src, out, job.get("title", ""), job.get("composer", ""), budget)
+            run = run_pipeline(src, out, job.get("title", ""), job.get("composer", ""), budget,
+                               job.get("lang", "fr"))
             files = {}
             for kind, name in RESULTS.items():
                 if (out / name).exists():

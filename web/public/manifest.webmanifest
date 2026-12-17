@@ -1,8 +1,7 @@
 {
   "name": "piano2score",
   "short_name": "piano2score",
-  "description": "Un enregistrement de piano devient une partition.",
-  "lang": "fr",
+  "description": "piano → PDF · MusicXML · MIDI",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

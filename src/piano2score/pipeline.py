@@ -22,14 +22,14 @@ def _is_midi(path: str | None) -> bool:
 
 
 def resolve_metadata(source: str | None, ingest_meta: dict | None, *, title=None, subtitle=None,
-                     composer=None, arranger=None, meta_url=None, midi=None):
+                     composer=None, arranger=None, meta_url=None, midi=None, lang="fr"):
     """Titre, sous-titre, compositeur, arrangeur.
 
     Priorité : options explicites > oEmbed YouTube (titre, chaîne) > titre yt-dlp >
     nom de fichier nettoyé (seulement s'il reste un mot utile) > « Transcription pour piano ».
     """
     from . import ingest
-    from .polish import Metadata, clean_filename_title
+    from .polish import Metadata, clean_filename_title, text
 
     info: dict = {}
     url = meta_url or (source if source and ingest.is_youtube(source) else None)
@@ -47,8 +47,8 @@ def resolve_metadata(source: str | None, ingest_meta: dict | None, *, title=None
             file_title = clean_filename_title(stem)
             if file_title:
                 break
-    m = Metadata()
-    m.title = title or oe_ok.get("title") or yt_title or file_title or "Transcription pour piano"
+    m = Metadata(lang=lang)
+    m.title = title or oe_ok.get("title") or yt_title or file_title or text(lang, "title")
     online_title = oe_ok.get("title") or yt_title
     m.subtitle = subtitle or (online_title if title and online_title and online_title != title else None)
     m.composer = composer
@@ -89,7 +89,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         meta_url: str | None = None, chapters: str | None = None,
         disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True,
         pse_key: bool = False, key_authors: bool = True,
-        transcribe_backend: str = "auto", duet_backend: str | None = None) -> dict:
+        transcribe_backend: str = "auto", duet_backend: str | None = None, lang: str = "fr") -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -102,6 +102,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     duet_backend : calcul de DuET (MIDI -> partition) : "auto" (défaut : onnx si exporté, sinon torch), "torch" ou "onnx"
                (onnxruntime, sortie identique sur le banc B ; docs/rust/phase3.md).
     title… / meta_url : métadonnées (meta_url : URL YouTube lue par oEmbed pour une source locale).
+    lang     : langue des textes imprimés sur la partition (pied de page, sommaire, titre par
+               défaut) : "fr" (défaut) ou "en".
     chapters : fichier de chapitres (« m:ss Titre - Compositeur » par ligne).
     disabled_rules : règles de gravure à désactiver (voir polish.RULES).
     global_analysis : mesure et armure décidées sur le morceau entier, ou sur chaque chapitre
@@ -115,7 +117,10 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     """
     if stage not in STAGES:
         raise ValueError(f"stage doit être l'un de {STAGES}, pas {stage!r}")
-    from .polish import RULES
+    from .polish import LANGS, RULES
+
+    if lang not in LANGS:
+        raise ValueError(f"lang doit être l'un de {LANGS}, pas {lang!r}")
 
     disabled = frozenset(disabled_rules or ())
     unknown = disabled - set(RULES)
@@ -226,7 +231,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
 
     meta, minfo = resolve_metadata(source, ingest_meta, title=title, subtitle=subtitle,
                                    composer=composer, arranger=arranger, meta_url=meta_url,
-                                   midi=midi)
+                                   midi=midi, lang=lang)
     result["steps"]["metadata"] = minfo
     result["title"] = meta.title
     if stage == "midi":
@@ -314,7 +319,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                 info["spelling"] = spelling.apply(xml, disabled, pse_key)
             cmeta = polish.Metadata(title=c.title, subtitle=f"{meta.title} ({i}/{len(chs)})",
                                     composer=c.composer, arranger=meta.arranger,
-                                    performer=meta.performer, source_url=None)
+                                    performer=meta.performer, source_url=None, lang=lang)
             info["polish"] = polish.polish_musicxml(xml, cmeta, disabled)
             for it in items:
                 it["chapter"] = i
@@ -339,14 +344,14 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     # 4. MusicXML -> PDF
     t = time.perf_counter()
     if not chs:
-        einfo = engrave.run(out / "score.musicxml", out)
+        einfo = engrave.run(out / "score.musicxml", out, lang=lang)
         einfo.pop("raw_svgs", None)
         result["steps"]["engrave"] = einfo
     else:
         book = []
         for i, (c, name) in enumerate(zip(chs, names), 1):
             einfo = engrave.run(cdir / f"{name}.musicxml", cdir, pdf_name=f"{name}.pdf",
-                                png_name=f"{name}-page1.png")
+                                png_name=f"{name}-page1.png", lang=lang)
             book.append({"title": c.title, "composer": c.composer,
                          "raw_svgs": einfo.pop("raw_svgs"), "start": chap.fmt_time(c.start)})
             result["steps"]["score"]["chapters"][i - 1]["pages"] = einfo["pages"]

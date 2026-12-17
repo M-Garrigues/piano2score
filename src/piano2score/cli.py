@@ -33,6 +33,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--arranger", help="arrangeur (affiché « Arr. … »)")
     g.add_argument("--meta-url", help="URL YouTube dont on lit titre et chaîne (oEmbed) et, si "
                                       "possible, les chapitres, quand la source est un fichier local")
+    ap.add_argument("--lang", choices=("fr", "en"), default="fr",
+                    help="langue des textes imprimés sur la partition (pied de page, sommaire) : fr (défaut) ou en")
     ap.add_argument("--chapters", help="fichier de chapitres : une ligne « m:ss Titre - Compositeur »")
     ap.add_argument("--disable-rules", default="",
                     help=f"règles de gravure à désactiver, séparées par des virgules : {', '.join(RULES)}")
@@ -76,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                   **({"global_analysis": True} if args.global_analysis else {}),
                   meter_robust=args.meter_robust, pse_key=args.pse_key,
                   key_authors=args.key_authors, transcribe_backend=args.transcribe_backend,
-                  duet_backend=args.duet_backend)
+                  duet_backend=args.duet_backend, lang=args.lang)
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1

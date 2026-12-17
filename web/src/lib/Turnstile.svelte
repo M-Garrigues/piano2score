@@ -6,6 +6,8 @@
     reset: (id: string) => void
     remove: (id: string) => void
   }
+  import { i18n, t } from './i18n.svelte'
+
   const SITEKEY = import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined
 
   let { token = $bindable(''), error = $bindable('') }: { token?: string; error?: string } = $props()
@@ -45,13 +47,13 @@
         ts = t
         widget = t.render(el, {
           sitekey: SITEKEY,
-          language: 'fr',
+          language: i18n.lang,
           callback: (v: string) => (token = v),
           'expired-callback': () => (token = ''),
           'error-callback': () => (token = ''),
         })
       })
-      .catch(() => (error = 'La vérification anti-robot ne se charge pas. Vérifie ta connexion puis recharge la page.'))
+      .catch(() => (error = t().turnstile.failed))
     return () => {
       if (ts && widget) ts.remove(widget)
       widget = ''

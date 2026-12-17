@@ -69,6 +69,8 @@ retombe sur Beat This! seul (signalé dans `run.json`).
 
 # métadonnées (sinon : titre et chaîne YouTube via oEmbed, puis nom de fichier nettoyé)
 .venv/bin/p2s chopin.mp3 -o out/x --title "Prélude op. 28 n° 4" --composer "Frédéric Chopin"
+# textes imprimés en anglais (pied de page, sommaire ; défaut --lang fr)
+.venv/bin/p2s chopin.mp3 -o out/x --lang en
 # fichier local tiré d'une vidéo : lire titre et chaîne de la vidéo (oEmbed, sans téléchargement)
 .venv/bin/p2s video.mp4 -o out/x --meta-url "https://www.youtube.com/watch?v=..." --arranger "Chaîne"
 
@@ -149,7 +151,9 @@ script de déploiement depuis le poste du fondateur). Détails, dimensionnement 
   reste disponible.
 - `worker/` : image conteneur Lambda arm64 (`worker/Dockerfile`, modèles ONNX exportés pendant le build) :
   un fichier audio/vidéo (10 min au plus) → PDF, MusicXML, MIDI, aperçu. Essai : `python worker/smoke.py`.
-- `web/` : SPA Svelte 5 (PWA). Tests : `cd web && npm test`.
+- `web/` : SPA Svelte 5 (PWA), en français et en anglais (`web/src/lib/i18n.svelte.ts` : dictionnaires typés,
+  langue détectée par `navigator.languages`, sélecteur FR | EN en pied de page mémorisé en localStorage ; la
+  langue part avec la tâche pour les textes du PDF). Tests : `cd web && npm test`.
 - `infra/` : OpenTofu. Déploiement : `AWS_PROFILE=optrail scripts/deploy.sh`.
 - Tests du service : `uv venv .venv-api && uv pip install -p .venv-api/bin/python -r requirements-dev.txt &&
   .venv-api/bin/pytest -q tests` (AWS simulé par moto, chaîne factice).
