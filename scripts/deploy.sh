@@ -109,8 +109,16 @@ digest=$(aws ecr describe-images --repository-name "$ecr_repo" --image-ids image
   --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true)
 if [[ $digest != sha256:* ]]; then
   # docker n'hérite d'aucune variable d'environnement : le build ne voit ni secrets ni session AWS.
-  docker buildx build --platform linux/arm64 --provenance=false --load -f "$src/worker/Dockerfile" \
-    -t "$image:$SHA" "$src"
+  # buildx si présent ; sinon (docker CLI de Homebrew sans plugin buildx) builder classique, natif sur
+  # Mac Apple Silicon (arm64) : il produit un manifeste simple, accepté par Lambda.
+  if docker buildx version >/dev/null 2>&1; then
+    docker buildx build --platform linux/arm64 --provenance=false --load -f "$src/worker/Dockerfile" \
+      -t "$image:$SHA" "$src"
+  elif [[ $(uname -m) == arm64 ]]; then
+    DOCKER_BUILDKIT=0 docker build -f "$src/worker/Dockerfile" -t "$image:$SHA" "$src"
+  else
+    die "docker buildx absent : brew install docker-buildx (puis lien dans ~/.docker/cli-plugins)"
+  fi
   docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:rw,size=3g,exec \
     --memory 5g --entrypoint python "$image:$SHA" smoke.py --max-rss-mb 4500 || die "essai de fumée de l'image raté"
   aws ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null
