@@ -85,6 +85,8 @@ resource "aws_lambda_function" "worker" {
       DATA_BUCKET = aws_s3_bucket.data.id
       MAX_SECONDS = tostring(var.max_seconds)
       P2S_THREADS = tostring(max(1, floor(var.worker_memory_mb / 1769 + 0.5)))
+      # DuET ONNX sans pré-empaquetage des poids : ≈ 150 Mo de moins, décodeur ≈ 12 % plus lent
+      P2S_DUET_ORT_PREPACK = var.worker_memory_mb < 4096 ? "0" : "1"
     }
   }
 

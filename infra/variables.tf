@@ -50,15 +50,15 @@ variable "worker_image" {
 }
 
 variable "worker_memory_mb" {
-  description = "Mémoire du worker. Le CPU suit (≈ 1 vCPU par 1769 Mo) : 5120 Mo ≈ 3 vCPU (docs/deploiement.md §3)."
+  description = "Mémoire du worker. Le CPU suit (≈ 1 vCPU par 1769 Mo). Le compte est plafonné à 3008 Mo tant qu'AWS n'a pas relevé la limite (demande au support) ; viser 5120 Mo ensuite (docs/deploiement.md §3)."
   type        = number
-  default     = 5120
+  default     = 3008
 }
 
 variable "max_seconds" {
-  description = "Durée audio maximale acceptée (s). 600 s tiennent dans les 15 min de Lambda avec marge (§3)."
+  description = "Durée audio maximale acceptée (s). 300 s avec 3008 Mo (pic mémoire et ≈ 1,7 vCPU) ; 600 s une fois le worker à 5120 Mo (§3)."
   type        = number
-  default     = 600
+  default     = 300
 }
 
 variable "jobs_per_day" {

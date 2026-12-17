@@ -200,3 +200,13 @@ anonyme et les plafonds par IP hachée. Éditeur affiché : Optrail (optrail.eu)
 - Démarrage à froid du worker non optimisé (pas de concurrence provisionnée : elle serait facturée en
   permanence).
 - Retirer torch de l'image (§2.2) et passer la transcription en Rust (phase 2) réduiraient taille et coût.
+
+
+## 9. Limite de mémoire Lambda du compte (18/12/2026)
+
+Le premier déploiement a été refusé à 5120 Mo : le compte est plafonné à **3008 Mo** par fonction (limite
+appliquée aux comptes récents ou peu utilisés). En attendant : worker à 3008 Mo (≈ 1,7 vCPU), durée audio
+maximale 300 s, DuET sans pré-empaquetage ONNX. Pour revenir à 5120 Mo et 600 s : ouvrir un cas au support AWS
+(Service limit increase → Lambda → « Function memory », eu-north-1, 10240 Mo), puis
+`TF_VAR_worker_memory_mb=5120 TF_VAR_max_seconds=600` au déploiement (ou changer les défauts de
+`infra/variables.tf`).
