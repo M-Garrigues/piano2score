@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Déploiement prod depuis le poste du fondateur (même méthode que flair) : commit EXACT dans un git
+# worktree jetable → front → image du worker (arm64, essai de fumée local) → ECR → tofu apply →
+# site sur S3 → invalidation → essai de fumée du worker sur Lambda → smoke public.
+#
+#   AWS_PROFILE=optrail scripts/deploy.sh            # déploie origin/main
+#   AWS_PROFILE=optrail scripts/deploy.sh <commit>   # autre commit (poussé, CI verte) : sert aussi de rollback
+#
+# Config non secrète : infra/prod.env. Secrets : ~/.config/piano2score/private.env (600) :
+#   TURNSTILE_SITEKEY, TURNSTILE_SECRET, ALERT_EMAIL, ALLOWED_EMAILS, CLOUDFLARE_API_TOKEN.
+# tofu apply demande confirmation (AUTO_APPROVE=1 pour l'éviter).
+# Prérequis : docker (buildx, arm64 natif sur Mac Apple Silicon), node/npm, tofu ≥ 1.10, aws ≥ 2, gh, curl, jq.
+set -euo pipefail
+
+die() { echo "deploy: $*" >&2; exit 1; }
+repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+export AWS_PAGER=""
+
+set -a
+# shellcheck source=/dev/null
+. "$repo/infra/prod.env"
+set +a
+export AWS_REGION=eu-north-1 AWS_DEFAULT_REGION=eu-north-1
+
+# --- Compte : jamais le profil default (autre compte), jamais un compte pro ---------------------
+[[ ${AWS_PROFILE:-} && $AWS_PROFILE != default ]] || die "AWS_PROFILE=optrail requis (pas default)"
+acct=$(aws sts get-caller-identity --query Account --output text) || die "session expirée : aws login --profile $AWS_PROFILE"
+[[ $acct == "$AWS_ACCOUNT" ]] || die "mauvais compte : $acct (attendu $AWS_ACCOUNT)"
+
+# --- Secrets (jamais affichés) -------------------------------------------------------------------
+priv="$HOME/.config/piano2score/private.env"
+[[ -f $priv && $(stat -f %Lp "$priv" 2>/dev/null || stat -c %a "$priv") == 600 ]] || die "$priv absent ou pas en 600"
+set -a
+# shellcheck source=/dev/null
+. "$priv"
+set +a
+case "${TURNSTILE_SITEKEY:-}" in "" | [123]x0000*) die "TURNSTILE_SITEKEY absente ou clé de test" ;; esac
+case "${TURNSTILE_SECRET:-}" in "" | dev | [123]x0000*) die "TURNSTILE_SECRET absent ou clé de test" ;; esac
+[[ ${ALERT_EMAIL:-} && ${ALLOWED_EMAILS:-} && ${CLOUDFLARE_API_TOKEN:-} ]] || die "ALERT_EMAIL, ALLOWED_EMAILS ou CLOUDFLARE_API_TOKEN manquant"
+# Les builds (scripts npm) ne voient aucune variable de private.env, ni la session AWS.
+nobuild=(-u AWS_PROFILE -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN)
+while IFS= read -r v; do nobuild+=(-u "$v"); done < <(sed -nE 's/^(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=.*/\2/p' "$priv")
+
+# --- Concurrence Lambda : compte partagé avec Optrail et flair ----------------------------------
+# AWS exige 10 exécutions non réservées ; on en réserve 2 (API) + 2 (worker).
+reserved_now=0
+for f in piano2score-api piano2score-worker; do
+  r=$(aws lambda get-function-concurrency --function-name "$f" --query ReservedConcurrentExecutions --output text 2>/dev/null || echo 0)
+  [[ $r =~ ^[0-9]+$ ]] && reserved_now=$((reserved_now + r))
+done
+unreserved=$(aws lambda get-account-settings --query AccountLimit.UnreservedConcurrentExecutions --output text)
+((unreserved - (4 - reserved_now) >= 10)) || die "quota de concurrence Lambda insuffisant ($unreserved non réservées) : demander une hausse (docs/deploiement.md §7)"
+
+# --- Commit : poussé, CI verte -----------------------------------------------------------------------
+git -C "$repo" fetch -q origin
+SHA=$(git -C "$repo" rev-parse --verify "${1:-origin/main}^{commit}")
+grep -q . < <(git -C "$repo" branch -r --contains "$SHA") || die "$SHA n'est sur aucune branche poussée"
+ci=$(gh api "repos/$GITHUB_REPO/commits/$SHA/check-runs" \
+  --jq '[.check_runs[] | select(.app.slug == "github-actions")] | if length == 0 then "absente" elif all(.conclusion == "success") then "success" else "rouge" end')
+[[ $ci == success ]] || die "CI de $SHA : $ci"
+[[ $SHA == "$(git -C "$repo" rev-parse origin/main)" ]] || echo "⚠ $SHA n'est pas origin/main"
+echo "déploiement de $SHA sur $acct/$AWS_REGION"
+
+# --- Garde-fou : tout changement depuis le dernier déploiement est relu à la main -------------------
+# `tofu init/plan`, npm et docker exécutent du code du dépôt sur ce poste, avec la session AWS ouverte.
+last_file="$HOME/.config/piano2score/deployed-sha"
+if last=$(cat "$last_file" 2>/dev/null) && git -C "$repo" cat-file -e "$last^{commit}" 2>/dev/null; then
+  changed=$(git -C "$repo" diff --stat "$last" "$SHA" -- . ':(exclude)docs' ':(exclude)bench')
+else
+  changed="(premier déploiement : tout le dépôt)"
+fi
+if [[ -n $changed ]]; then
+  printf 'Fichiers modifiés depuis le dernier déploiement (hors docs/, bench/) :\n%s\n' "$changed"
+  read -r -p "Relus, et écrits par toi ? Tape « oui » : " ok || die "pas de terminal pour confirmer"
+  [[ $ok == oui ]] || die "annulé"
+fi
+
+work=$(mktemp -d)
+cleanup() { git -C "$repo" worktree remove --force "$work/src" 2>/dev/null || true; rm -rf "$work"; }
+trap cleanup EXIT
+git -C "$repo" worktree add -q --detach "$work/src" "$SHA"
+src="$work/src"
+
+# --- Front (seule la clé de site publique entre dans le build) -----------------------------------
+(cd "$src/web" && env ${nobuild[@]+"${nobuild[@]}"} VITE_TURNSTILE_SITEKEY="$TURNSTILE_SITEKEY" \
+  sh -c 'npm ci --ignore-scripts --no-audit --no-fund && npm run build')
+
+# --- tofu ---------------------------------------------------------------------------------------------
+export TF_VAR_turnstile_secret="$TURNSTILE_SECRET" TF_VAR_alert_email="$ALERT_EMAIL" \
+  TF_VAR_allowed_emails="$ALLOWED_EMAILS" TF_VAR_cloudflare_api_token="$CLOUDFLARE_API_TOKEN" \
+  TF_VAR_cloudflare_zone_id="$CLOUDFLARE_ZONE_ID" TF_VAR_domain="$DOMAIN"
+tf() { tofu -chdir="$src/infra" "$@"; }
+tf init -input=false >/dev/null
+
+# --- Image du worker : construite une fois par commit, essai de fumée local, poussée sur ECR -------
+ecr_repo="piano2score-worker"
+if ! aws ecr describe-repositories --repository-names "$ecr_repo" >/dev/null 2>&1; then
+  echo "premier déploiement : création du dépôt ECR"
+  TF_VAR_worker_image=pending tf apply -input=false -auto-approve \
+    -target=aws_ecr_repository.worker -target=aws_ecr_lifecycle_policy.worker
+fi
+registry="$AWS_ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com"
+image="$registry/$ecr_repo"
+digest=$(aws ecr describe-images --repository-name "$ecr_repo" --image-ids imageTag="$SHA" \
+  --query 'imageDetails[0].imageDigest' --output text 2>/dev/null || true)
+if [[ $digest != sha256:* ]]; then
+  # docker n'hérite d'aucune variable d'environnement : le build ne voit ni secrets ni session AWS.
+  docker buildx build --platform linux/arm64 --provenance=false --load -f "$src/worker/Dockerfile" \
+    -t "$image:$SHA" "$src"
+  docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:rw,size=3g,exec \
+    --memory 5g --entrypoint python "$image:$SHA" smoke.py --max-rss-mb 4500 || die "essai de fumée de l'image raté"
+  aws ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null
+  docker push -q "$image:$SHA"
+  digest=$(aws ecr describe-images --repository-name "$ecr_repo" --image-ids imageTag="$SHA" \
+    --query 'imageDetails[0].imageDigest' --output text)
+fi
+export TF_VAR_worker_image="$image@$digest"
+echo "image du worker : $TF_VAR_worker_image"
+
+if [[ ${AUTO_APPROVE:-} == 1 ]]; then tf apply -input=false -auto-approve; else tf apply; fi
+SITE_BUCKET=$(tf output -raw site_bucket)
+DISTRIBUTION=$(tf output -raw distribution_id)
+URL=$(tf output -raw url)
+WORKER=$(tf output -raw worker_function)
+
+# --- Site : assets immuables d'abord (sans --delete : les onglets ouverts gardent leurs fichiers),
+# puis les points d'entrée en no-cache, puis invalidation de ces seuls chemins.
+aws s3 cp --recursive --only-show-errors "$src/web/dist/assets/" "s3://$SITE_BUCKET/assets/" \
+  --cache-control "public, max-age=31536000, immutable"
+aws s3 cp --recursive --only-show-errors --exclude 'assets/*' "$src/web/dist/" "s3://$SITE_BUCKET/" \
+  --cache-control "no-cache"
+aws s3 cp --only-show-errors "$src/web/dist/manifest.webmanifest" "s3://$SITE_BUCKET/manifest.webmanifest" \
+  --cache-control "no-cache" --content-type "application/manifest+json" # type inconnu de la CLI
+aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" \
+  --paths "/index.html" "/sw.js" "/manifest.webmanifest" "/" >/dev/null
+
+# --- Smoke : worker sur Lambda (vraie chaîne, extrait synthétique, ≈ 0,5 ct), puis site public -----
+fail() { die "smoke raté ($1) : redéployer le commit précédent → scripts/deploy.sh <sha précédent>"; }
+aws lambda wait function-updated-v2 --function-name "$WORKER"
+aws lambda invoke --function-name "$WORKER" --cli-read-timeout 900 --payload '{"smoke": true}' \
+  --cli-binary-format raw-in-base64-out "$work/smoke.json" >/dev/null || fail "invocation du worker"
+jq -e '.missing == [] and .pdf_bytes > 0' "$work/smoke.json" >/dev/null || fail "worker : $(head -c 600 "$work/smoke.json")"
+echo "worker : $(jq -c '{wall_s, peak_rss_mb, rtf: .timings.rtf_total}' "$work/smoke.json")"
+[[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/") == 200 ]] || fail "GET /"
+[[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/api/me") == 401 ]] || fail "GET /api/me sans cookie"
+[[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/api/jobs") == 401 ]] || fail "GET /api/jobs sans cookie"
+printf '%s\n' "$SHA" >"$last_file"
+echo "ok : $URL ($SHA)"

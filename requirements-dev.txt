@@ -1,0 +1,4 @@
+# Tests de l'API et du worker (pas de la chaîne musicale) : pytest -q tests/
+pytest==9.2.0
+boto3==1.45.2
+moto[dynamodb,s3,ses,awslambda]==5.2.7

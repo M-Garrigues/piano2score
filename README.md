@@ -137,6 +137,24 @@ défaut `Wayne42/DuET`), `HF_HUB_OFFLINE=1` pour travailler hors ligne une fois 
 | `source.json`, `run.json` | Métadonnées de la source et résumé complet de l'exécution |
 | `duet/` | Sorties brutes de DuET (`notes.json`, `score.npz`, `frames.csv`, `score.mid`, `report.json`…) ; `duet/stretch/` : second passage sur le MIDI étiré (règle `meter`), retenu s'il est indiqué dans `run.json` (`steps.score.duet_dir`) |
 
+## Service web (piano2score.optrail.eu)
+
+Déploiement sur un sous-domaine d'Optrail, sur le modèle de flair (même compte AWS, OpenTofu, Cloudflare,
+script de déploiement depuis le poste du fondateur). Détails, dimensionnement mesuré, coûts et check-list :
+`docs/deploiement.md` ; contrat d'API : `docs/api.md`.
+
+- `api/` : Lambda Python 3.13 (stdlib + boto3) : connexion par lien mail (SES + Turnstile, adresses
+  autorisées seulement), tâches, URL S3 présignées, quotas.
+- `worker/` : image conteneur Lambda arm64 (`worker/Dockerfile`, modèles ONNX exportés pendant le build) :
+  un fichier audio/vidéo (10 min au plus) → PDF, MusicXML, MIDI, aperçu. Essai : `python worker/smoke.py`.
+- `web/` : SPA Svelte 5 (PWA). Tests : `cd web && npm test`.
+- `infra/` : OpenTofu. Déploiement : `AWS_PROFILE=optrail scripts/deploy.sh`.
+- Tests du service : `uv venv .venv-api && uv pip install -p .venv-api/bin/python -r requirements-dev.txt &&
+  .venv-api/bin/pytest -q tests` (AWS simulé par moto, chaîne factice).
+
+Dev local sans AWS : `scripts/dev.sh` (API et worker sur :8787 avec moto, front Vite sur :5173 ; le lien de
+connexion de `dev@example.org` s'affiche dans le terminal ; `--real` pour la vraie chaîne du `.venv`).
+
 ## Limites connues
 
 - **YouTube depuis un serveur** : depuis une IP de datacenter, YouTube répond « Sign in to confirm

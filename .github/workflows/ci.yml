@@ -1,0 +1,52 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q tests
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci --ignore-scripts && npm test && npm run build
+
+  infra:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
+        with:
+          tofu_version: "1.10.6"
+      - run: tofu fmt -check -recursive infra && cd infra && tofu init -backend=false && tofu validate
+
+  # Image complète (amd64 ici, arm64 en prod : même Dockerfile) et vraie chaîne sur un extrait synthétique,
+  # dans les conditions de Lambda : système de fichiers en lecture seule sauf /tmp, aucun réseau, 5 Go.
+  worker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -f worker/Dockerfile -t piano2score-worker:ci .
+      - run: >-
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,size=3g,exec --memory 5g
+          --entrypoint python piano2score-worker:ci smoke.py --max-rss-mb 4500
+      - run: docker image ls piano2score-worker:ci

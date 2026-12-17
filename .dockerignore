@@ -1,0 +1,10 @@
+# Contexte de build du worker : seuls src/, scripts/export_*, worker/, pyproject.toml, README.md servent.
+*
+!pyproject.toml
+!README.md
+!src/
+!scripts/export_transkun_onnx.py
+!scripts/export_duet_onnx.py
+!worker/
+**/__pycache__
+**/*.pyc

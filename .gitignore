@@ -9,3 +9,13 @@ __pycache__/
 *.pt
 third_party/
 *.egg-info/
+.pytest_cache/
+# front
+web/node_modules/
+web/dist/
+# infra
+infra/.terraform/
+infra/.build/
+infra/*.tfplan
+*.tfstate
+*.tfstate.backup
