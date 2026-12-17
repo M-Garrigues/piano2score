@@ -88,7 +88,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         subtitle: str | None = None, composer: str | None = None, arranger: str | None = None,
         meta_url: str | None = None, chapters: str | None = None,
         disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True,
-        pse_key: bool = False, key_authors: bool = False,
+        pse_key: bool = False, key_authors: bool = True,
         transcribe_backend: str = "auto", duet_backend: str | None = None) -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 

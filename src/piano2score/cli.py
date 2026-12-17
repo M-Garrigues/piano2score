@@ -50,9 +50,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="armure globale estimée par PSE (spelling.py) à la place de l'armure "
                          "principale de DuET. Désactivé par défaut ; la règle `spelling` "
                          "(ré-orthographe des notes) reste active sauf --disable-rules spelling")
-    ap.add_argument("--key-authors", action="store_true",
+    ap.add_argument("--key-authors", action=argparse.BooleanOptionalAction, default=True,
                     help="réglage d'armure des auteurs de DuET (key_switch=20, key_model_cost=0,025) : "
-                         "meilleur sur les œuvres non vues, perd BWV 862 sur le banc B. Désactivé par défaut")
+                         "meilleur sur les œuvres non vues, perd BWV 862 sur le banc B. Activé par défaut (banc E) ; --no-key-authors")
     ap.add_argument("--transcribe-backend", choices=("auto", "torch", "onnx", "onnx-int8"), default="auto",
                     help="moteur audio -> MIDI : auto (défaut : onnx si les modèles sont exportés, sinon torch), torch (référence), onnx (onnxruntime fp32, "
                          "même sortie à la tolérance flottante près) ou onnx-int8 (quantifié). "

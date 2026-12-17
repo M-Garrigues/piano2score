@@ -91,7 +91,7 @@ retombe sur Beat This! seul (signalé dans `run.json`).
 #   spelling   : ré-orthographe des notes (fa♯ ou sol♭) par PSE réimplémenté (moins d'altérations
 #                écrites, tonalités locales) ; hauteurs, liaisons, voix inchangées ; armure de DuET gardée
 --pse-key                     # expérimental, désactivé : armure globale PSE à la place de celle de DuET
---key-authors                 # désactivé : réglage d'armure des auteurs de DuET (key_switch=20,
+--no-key-authors              # le réglage, actif par défaut depuis le banc E, est le réglage d'armure des auteurs de DuET (key_switch=20,
                               # key_model_cost=0,025) ; voir docs/pipeline-rapport.md §13
 --global-analysis             # expérimental, désactivé par défaut : mesure et armure décidées sur
                               # le morceau entier (ou chaque chapitre) ; voir docs/pipeline-rapport.md §11

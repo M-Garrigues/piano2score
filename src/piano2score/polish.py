@@ -47,7 +47,7 @@ DUET_PRESETS: dict[str, dict] = {
     "rhythm": {"duple_bias": 0.04},
 }
 
-# Réglage d'armure « validé » des auteurs de DuET (option --key-authors, désactivée par défaut).
+# Réglage d'armure « validé » des auteurs de DuET (actif par défaut depuis le 18/12/2026 après le banc E ; --no-key-authors).
 DUET_KEY_AUTHORS = {"key_switch": 20.0, "key_model_cost": 0.025}
 
 MAELZEL = (40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92,
