@@ -119,8 +119,15 @@ if [[ $digest != sha256:* ]]; then
   else
     die "docker buildx absent : brew install docker-buildx (puis lien dans ~/.docker/cli-plugins)"
   fi
-  docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:rw,size=3g,exec \
-    --memory 5g --entrypoint python "$image:$SHA" smoke.py --max-rss-mb 4500 || die "essai de fumée de l'image raté"
+  # Essai de fumée local : il faut ≥ 6 Go dans la VM Docker (le calcul monte à ≈ 3-4,5 Go). En dessous,
+  # le noyau tue le processus (code -9) : on saute l'essai local, l'essai sur Lambda (plus bas) fait foi.
+  vm_mem=$(docker info --format '{{.MemTotal}}' 2>/dev/null || echo 0)
+  if ((vm_mem >= 6000000000)); then
+    docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:rw,size=3g,exec \
+      --memory 5g --entrypoint python "$image:$SHA" smoke.py --max-rss-mb 4500 || die "essai de fumée de l'image raté"
+  else
+    echo "⚠ VM Docker à $((vm_mem / 1000000)) Mo (< 6 Go) : essai de fumée local sauté, l'essai sur Lambda fera foi"
+  fi
   aws ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null
   docker push -q "$image:$SHA"
   digest=$(aws ecr describe-images --repository-name "$ecr_repo" --image-ids imageTag="$SHA" \
