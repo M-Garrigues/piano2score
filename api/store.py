@@ -1,9 +1,9 @@
 """Accès DynamoDB. Table unique `piano2score` (pk, sk, ttl), à la demande, sans index secondaire.
 
-USER#<uid>  -          {email, created}            compte (créé au premier lien de connexion)
-USER#<uid>  JOB#<id>   {status, title, …, ttl}     tâche (id triable par date : liste = Query)
+USER#<uid>  -          {email, created}            compte (mode email : créé au premier lien de connexion)
+USER#<uid>  JOB#<id>   {status, title, …, ttl}     tâche (uid : compte ou jeton anonyme du mode open)
 LOGIN#<h>   -          {email, expires, ttl}       lien de connexion à usage unique
-RATE#<clé>  -          {c, ttl}                    compteurs (connexions, tâches par jour)
+RATE#<clé>  -          {c, ttl}                    compteurs (connexions ; tâches par jour : par uid, par IP hachée, global)
 """
 from __future__ import annotations
 

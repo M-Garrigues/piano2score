@@ -37,19 +37,20 @@ resource "cloudflare_dns_record" "site" {
   proxied = false
 }
 
-# --- Mail (SES) : Easy DKIM, MAIL FROM, DMARC ------------------------------------
+# --- Mail (SES, mode email seulement) : Easy DKIM, MAIL FROM ; DMARC toujours ----------------
 
 resource "cloudflare_dns_record" "dkim" {
-  count   = 3 # Easy DKIM : toujours 3 jetons
+  count   = local.email_mode ? 3 : 0 # Easy DKIM : toujours 3 jetons
   zone_id = var.cloudflare_zone_id
-  name    = "${aws_sesv2_email_identity.main.dkim_signing_attributes[0].tokens[count.index]}._domainkey.${var.domain}"
+  name    = "${aws_sesv2_email_identity.main[0].dkim_signing_attributes[0].tokens[count.index]}._domainkey.${var.domain}"
   type    = "CNAME"
-  content = "${aws_sesv2_email_identity.main.dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"
+  content = "${aws_sesv2_email_identity.main[0].dkim_signing_attributes[0].tokens[count.index]}.dkim.amazonses.com"
   ttl     = 1
   proxied = false
 }
 
 resource "cloudflare_dns_record" "mail_from_mx" {
+  count    = local.email_mode ? 1 : 0
   zone_id  = var.cloudflare_zone_id
   name     = local.mail_from
   type     = "MX"
@@ -59,6 +60,7 @@ resource "cloudflare_dns_record" "mail_from_mx" {
 }
 
 resource "cloudflare_dns_record" "mail_from_spf" {
+  count   = local.email_mode ? 1 : 0
   zone_id = var.cloudflare_zone_id
   name    = local.mail_from
   type    = "TXT"
@@ -70,8 +72,8 @@ resource "cloudflare_dns_record" "dmarc" {
   zone_id = var.cloudflare_zone_id
   name    = "_dmarc.${var.domain}"
   type    = "TXT"
-  # quarantine + DKIM strict : un faux « lien de connexion » au nom de piano2score finit en spam. Sans risque
-  # au lancement : SES n'envoie rien tant que le domaine n'est pas vérifié par DKIM.
+  # quarantine + DKIM strict : un faux mail au nom de piano2score finit en spam. Gardé en mode open (aucun
+  # envoi légitime). Sans risque en mode email : SES n'envoie rien tant que le domaine n'est pas vérifié par DKIM.
   content = "\"v=DMARC1; p=quarantine; adkim=s;\""
   ttl     = 1
 }

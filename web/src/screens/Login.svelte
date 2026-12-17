@@ -1,62 +1,17 @@
 <script lang="ts">
-  // Connexion par lien magique (comme flair) : email + Turnstile → « Regarde tes mails ».
+  // Mode e-mail (AUTH_MODE=email) seulement : lien magique (comme flair), email + Turnstile → « Regarde tes mails ».
   import { api, errorMessage } from '../lib/api'
+  import Turnstile from '../lib/Turnstile.svelte'
 
-  type Turnstile = {
-    render: (el: HTMLElement, opts: Record<string, unknown>) => string
-    reset: (id: string) => void
-    remove: (id: string) => void
-  }
-  const SITEKEY = import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined
   const RESEND_DELAY = 60
 
   let email = $state('')
-  let token = $state(SITEKEY ? '' : 'dev') // sans clé (dev local) : pas de widget, le serveur de dev accepte tout
+  let token = $state('')
   let busy = $state(false)
   let error = $state('')
   let sent = $state(false)
   let wait = $state(0)
-  let box: HTMLDivElement | undefined = $state()
-  let widget = ''
-
-  let script: Promise<Turnstile> | undefined
-  function loadTurnstile(): Promise<Turnstile> {
-    script ??= new Promise((resolve, reject) => {
-      const s = document.createElement('script')
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-      s.async = true
-      s.onload = () => resolve((window as unknown as { turnstile: Turnstile }).turnstile)
-      s.onerror = () => {
-        script = undefined
-        reject(new Error('turnstile'))
-      }
-      document.head.append(s)
-    })
-    return script
-  }
-
-  $effect(() => {
-    if (!SITEKEY || !box) return
-    const el = box
-    let ts: Turnstile | undefined
-    loadTurnstile()
-      .then((t) => {
-        ts = t
-        widget = t.render(el, {
-          sitekey: SITEKEY,
-          language: 'fr',
-          callback: (v: string) => (token = v),
-          'expired-callback': () => (token = ''),
-          'error-callback': () => (token = ''),
-        })
-      })
-      .catch(() => (error = 'La vérification anti-robot ne se charge pas. Vérifie ta connexion puis recharge la page.'))
-    return () => {
-      if (ts && widget) ts.remove(widget)
-      widget = ''
-      token = ''
-    }
-  })
+  let turnstile: Turnstile | undefined = $state()
 
   $effect(() => {
     if (wait <= 0) return
@@ -75,10 +30,7 @@
       wait = RESEND_DELAY
     } catch (err) {
       error = errorMessage(err)
-      if (SITEKEY && widget) {
-        token = ''
-        loadTurnstile().then((t) => t.reset(widget))
-      }
+      turnstile?.reset()
     } finally {
       busy = false
     }
@@ -120,7 +72,7 @@
         />
         <p id="email-hint" class="muted small">Pas de mot de passe : on t'envoie un lien pour te connecter.</p>
       </div>
-      {#if SITEKEY}<div bind:this={box}></div>{/if}
+      <Turnstile bind:this={turnstile} bind:token bind:error />
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       <button class="primary" disabled={busy || !token}>{busy ? 'Envoi…' : 'Recevoir mon lien'}</button>
     </form>

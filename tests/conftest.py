@@ -20,12 +20,13 @@ os.environ.update({
     "ALLOWED_EMAILS": "ami@example.org, Moi.Meme@gmail.com", "WORKER_FUNCTION": "piano2score-worker",
     "P2S_FAKE_PIPELINE": "1", "P2S_FAKE_SECONDS": "0",
 })
+os.environ.pop("AUTH_MODE", None)  # défaut : open
 os.environ.pop("DEV_FILES_URL", None)
 
 import auth  # noqa: E402
 
 real_verify_turnstile = auth.verify_turnstile
-auth.verify_turnstile = lambda token, ip: True
+auth.verify_turnstile = lambda token, ip: bool(token) and token != "bad"
 
 NOW = datetime(2027, 1, 10, 12, tzinfo=timezone.utc)
 
@@ -56,21 +57,23 @@ def aws(tmp_path, monkeypatch):
 class Client:
     """Appelle web.dispatch comme le ferait CloudFront (payload v2 de Function URL), garde le cookie."""
 
-    def __init__(self, now=NOW):
+    def __init__(self, now=NOW, ip="203.0.113.7"):
         self.cookies: dict[str, str] = {}
-        self.now = now
+        self.raw_cookies: list[str] = []
+        self.now, self.ip = now, ip
 
     def call(self, method, path, body=None, origin=PUBLIC_URL):
         import routes  # noqa: F401
         import web
 
-        headers = {"cloudfront-viewer-address": "203.0.113.7:4444"}
+        headers = {"cloudfront-viewer-address": f"{self.ip}:4444"}
         if method != "GET":
             headers.update({"content-type": "application/json", "origin": origin})
         event = {"requestContext": {"http": {"method": method, "path": path}}, "rawPath": path,
                  "headers": headers, "cookies": [f"{k}={v}" for k, v in self.cookies.items()],
                  "body": json.dumps(body) if body is not None else ""}
         r = web.dispatch(event, self.now)
+        self.raw_cookies = r.get("cookies", [])
         for c in r.get("cookies", []):
             k, _, rest = c.partition("=")
             v = rest.split(";", 1)[0]
@@ -79,6 +82,12 @@ class Client:
             else:
                 self.cookies[k] = v
         return r["statusCode"], json.loads(r["body"]) if r.get("body") else None
+
+
+@pytest.fixture
+def email_mode(monkeypatch):
+    """Mode email (AUTH_MODE=email) : connexion par lien, liste ALLOWED_EMAILS."""
+    monkeypatch.setenv("AUTH_MODE", "email")
 
 
 def login(client: Client, email: str, capsys) -> None:

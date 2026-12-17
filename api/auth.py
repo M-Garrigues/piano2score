@@ -1,4 +1,6 @@
-"""Identité (repris de flair) : emails, jetons de connexion, cookie de session signé, Turnstile, IP."""
+"""Identité : cookie signé, Turnstile, IP hachée. Deux modes (AUTH_MODE) :
+- open (défaut) : visiteur anonyme, identifié par un jeton aléatoire dans un cookie signé HMAC ;
+- email (repris de flair) : lien de connexion par mail (SES), réservé à ALLOWED_EMAILS."""
 from __future__ import annotations
 
 import base64
@@ -46,6 +48,15 @@ def uid_of(email: str) -> str:
     return sha256("uid:" + normalize_email(email))[:24]
 
 
+def mode() -> str:
+    return "email" if os.environ.get("AUTH_MODE", "open") == "email" else "open"
+
+
+def new_anon_uid() -> str:
+    """Identité anonyme : 96 bits aléatoires, sans lien avec la personne."""
+    return secrets.token_hex(12)
+
+
 def allowed(email: str) -> bool:
     """Accès restreint (usage personnel et amis) : liste ALLOWED_EMAILS, séparée par des virgules."""
     allow = {normalize_email(e) for e in os.environ.get("ALLOWED_EMAILS", "").split(",") if "@" in e}
@@ -63,23 +74,29 @@ def _sign(purpose: str, msg: str) -> str:
     return base64.urlsafe_b64encode(mac).rstrip(b"=").decode()
 
 
-def make_session(uid: str, now: int) -> str:
+def make_session(uid: str, now: int, purpose: str = "session") -> str:
+    """purpose : "session" (mode email) ou "anon" (mode open) ; un cookie d'un mode ne vaut rien dans l'autre."""
     msg = f"{uid}.{now}"
-    return f"{msg}.{_sign('session', msg)}"
+    return f"{msg}.{_sign(purpose, msg)}"
 
 
-def read_session(value: str | None, now: int) -> str | None:
-    """uid si le cookie est authentique et a moins de 30 jours."""
+def read_session_iat(value: str | None, now: int, purpose: str = "session") -> tuple[str, int] | None:
+    """(uid, date d'émission) si le cookie est authentique et a moins de 30 jours."""
     if not value or value.count(".") != 2:
         return None
     uid, iat, mac = value.split(".")
-    if not hmac.compare_digest(mac.encode(), _sign("session", f"{uid}.{iat}").encode()):
+    if not hmac.compare_digest(mac.encode(), _sign(purpose, f"{uid}.{iat}").encode()):
         return None
     try:
         age = now - int(iat)
     except ValueError:
         return None
-    return uid if 0 <= age <= SESSION_MAX_AGE else None
+    return (uid, int(iat)) if 0 <= age <= SESSION_MAX_AGE else None
+
+
+def read_session(value: str | None, now: int, purpose: str = "session") -> str | None:
+    r = read_session_iat(value, now, purpose)
+    return r[0] if r else None
 
 
 def session_cookie(value: str) -> str:
@@ -97,14 +114,13 @@ def client_ip(headers: dict) -> str:
 
 
 def ip_key(ip: str) -> str:
-    """Hachage de l'IP ; IPv6 regroupée par /64."""
+    """IP hachée avec sel (HMAC, clé dérivée de SESSION_SECRET), jamais stockée en clair ; IPv6 regroupée par /64."""
     try:
         addr = ipaddress.ip_address(ip)
+        norm = str(ipaddress.ip_network(f"{addr}/64", strict=False)) if addr.version == 6 else str(addr)
     except ValueError:
-        return sha256("unknown")
-    if addr.version == 6:
-        return sha256(str(ipaddress.ip_network(f"{addr}/64", strict=False)))
-    return sha256(str(addr))
+        norm = "unknown"
+    return _sign("ip", norm)
 
 
 def verify_turnstile(token: object, ip: str) -> bool:

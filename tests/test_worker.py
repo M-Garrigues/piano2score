@@ -1,19 +1,17 @@
 from datetime import timedelta
 
 import boto3
-from conftest import NOW, Client, login
+from conftest import NOW, Client
 
-import auth
 import worker
 
 
 def _queued_job(c, capsys, filename="Prélude.mp3"):
-    login(c, "ami@example.org", capsys)
-    out = c.call("POST", "/api/jobs", {"filename": filename, "size": 10, "title": "Prélude"})[1]
+    out = c.call("POST", "/api/jobs", {"filename": filename, "size": 10, "title": "Prélude", "turnstile": "x"})[1]
     jid = out["job"]["id"]
     boto3.client("s3").put_object(Bucket="p2s-data-test", Key=out["upload"]["fields"]["key"], Body=b"0123456789")
     c.call("POST", f"/api/jobs/{jid}/start", {})
-    return auth.uid_of("ami@example.org"), jid
+    return out["upload"]["fields"]["key"].split("/")[1], jid  # uploads/<uid>/<jid>/source
 
 
 def _aws():

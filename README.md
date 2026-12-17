@@ -143,8 +143,10 @@ Déploiement sur un sous-domaine d'Optrail, sur le modèle de flair (même compt
 script de déploiement depuis le poste du fondateur). Détails, dimensionnement mesuré, coûts et check-list :
 `docs/deploiement.md` ; contrat d'API : `docs/api.md`.
 
-- `api/` : Lambda Python 3.13 (stdlib + boto3) : connexion par lien mail (SES + Turnstile, adresses
-  autorisées seulement), tâches, URL S3 présignées, quotas.
+- `api/` : Lambda Python 3.13 (stdlib + boto3) : accès ouvert sans compte ni email (`AUTH_MODE=open`,
+  défaut : identité anonyme dans un cookie signé ; Turnstile et plafonds par cookie, par IP hachée et
+  global à chaque création), tâches, URL S3 présignées. Le mode `email` (lien SES, adresses autorisées)
+  reste disponible.
 - `worker/` : image conteneur Lambda arm64 (`worker/Dockerfile`, modèles ONNX exportés pendant le build) :
   un fichier audio/vidéo (10 min au plus) → PDF, MusicXML, MIDI, aperçu. Essai : `python worker/smoke.py`.
 - `web/` : SPA Svelte 5 (PWA). Tests : `cd web && npm test`.
@@ -152,8 +154,9 @@ script de déploiement depuis le poste du fondateur). Détails, dimensionnement 
 - Tests du service : `uv venv .venv-api && uv pip install -p .venv-api/bin/python -r requirements-dev.txt &&
   .venv-api/bin/pytest -q tests` (AWS simulé par moto, chaîne factice).
 
-Dev local sans AWS : `scripts/dev.sh` (API et worker sur :8787 avec moto, front Vite sur :5173 ; le lien de
-connexion de `dev@example.org` s'affiche dans le terminal ; `--real` pour la vraie chaîne du `.venv`).
+Dev local sans AWS : `scripts/dev.sh` (API et worker sur :8787 avec moto, front Vite sur :5173 ; accès direct
+sans connexion ; `--real` pour la vraie chaîne du `.venv` ; `--email` pour le mode e-mail, dont le lien de
+connexion de `dev@example.org` s'affiche dans le terminal). Captures : `docs/exemples/site/`.
 
 ## Limites connues
 

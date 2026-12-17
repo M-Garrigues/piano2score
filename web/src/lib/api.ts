@@ -10,7 +10,9 @@ export interface Limits {
 }
 
 export interface Me {
-  email: string
+  /** open : visiteur anonyme (cookie) ; email : connexion par lien (AUTH_MODE=email). */
+  mode: 'open' | 'email'
+  email: string | null
   limits: Limits
   jobs_today: number
 }
@@ -48,7 +50,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Appelé sur 401 (session expirée) : l'app revient à l'écran de connexion. */
+/** Appelé sur 401 (mode email, session expirée) : l'app revient à l'écran de connexion. */
 export const onUnauthenticated: { fn: () => void } = { fn: () => {} }
 
 async function sha256(text: string): Promise<string> {
@@ -101,11 +103,12 @@ const MESSAGES: Record<string, string> = {
   internal: 'Quelque chose a cassé de notre côté. Réessaie dans un instant.',
   unauthenticated: 'Ta session a expiré : reconnecte-toi.',
   bad_origin: 'Requête refusée. Recharge la page.',
-  bot_check_failed: 'La vérification anti-robot a échoué. Réessaie.',
+  bot_check_failed: 'La vérification anti-robot a échoué. Refais-la puis réessaie.',
   not_found: 'Introuvable. Le lien est peut-être faux ou périmé.',
   rate_limited: 'Trop de tentatives. Patiente un peu avant de réessayer.',
   quota_exceeded: 'Tu as atteint ton nombre de partitions pour aujourd’hui. Reviens demain.',
-  service_busy: 'Le service a atteint son plafond du jour. Reviens demain.',
+  ip_quota_exceeded: 'Trop de partitions ont déjà été créées depuis ce réseau aujourd’hui. Reviens demain.',
+  service_busy: 'Le service a atteint son plafond de partitions pour aujourd’hui, tous visiteurs confondus. Reviens demain.',
   too_large: 'Fichier trop lourd.',
   too_long: 'Enregistrement trop long.',
   upload_missing: 'Le fichier n’est pas arrivé. Recommence l’envoi.',

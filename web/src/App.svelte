@@ -10,7 +10,8 @@
   import Login from './screens/Login.svelte'
   import NotFound from './screens/NotFound.svelte'
 
-  // [motif, écran, public ?] — un écran public s'affiche sans session.
+  // [motif, écran, public ?] — un écran public s'affiche sans session. En mode open, GET /me crée
+  // l'identité anonyme : session.me est toujours là et l'écran de connexion n'apparaît jamais.
   const ROUTES: [string, Component<any>, boolean][] = [
     ['/', Home, false],
     ['/connexion', Connexion, true],
@@ -40,7 +41,7 @@
 <a class="skip visually-hidden" href="#main">Aller au contenu</a>
 <header class="top">
   <a href="/" class="home brand" aria-label="piano2score, accueil">piano2score</a>
-  {#if session.me}
+  {#if session.me?.email}
     <button class="link" onclick={logout}>Déconnexion</button>
   {/if}
 </header>

@@ -50,7 +50,8 @@ class Resp:
     headers: dict = field(default_factory=dict)
 
 
-# auth : "public" (aucune) ou "user" (session valide d'une adresse toujours autorisée)
+# auth : "public" (aucune) ou "user" (mode email : session valide d'une adresse toujours autorisée ;
+# mode open : identité anonyme, créée au besoin)
 _ROUTES: list[tuple[str, re.Pattern, str, Callable]] = []
 
 
@@ -100,8 +101,22 @@ def _check_origin(req: Req) -> None:
         raise ApiError(403, "bad_origin")
 
 
+ANON_REFRESH = 86400  # mode open : cookie réémis au plus une fois par jour (30 jours glissants)
+
+
 def _load_user(req: Req, level: str) -> None:
-    uid = auth.read_session(req.cookies.get(auth.COOKIE), req.ts)
+    raw = req.cookies.get(auth.COOKIE)
+    if auth.mode() == "open":
+        # Visiteur anonyme : identité créée à la première requête qui en a besoin (GET /me au chargement).
+        got = auth.read_session_iat(raw, req.ts, "anon")
+        if got is None and level == "public":
+            return
+        uid, iat = got or (auth.new_anon_uid(), 0)
+        if req.ts - iat >= ANON_REFRESH:
+            req.set_cookies.append(auth.session_cookie(auth.make_session(uid, req.ts, "anon")))
+        req.user = {"uid": uid, "email": None}
+        return
+    uid = auth.read_session(raw, req.ts)
     if uid:
         user = store.get_user(uid)
         # retiré de la liste ALLOWED_EMAILS : la session tombe aussitôt
@@ -153,7 +168,7 @@ def dispatch(event: dict, now: datetime | None = None) -> dict:
         log("error", trace=traceback.format_exc(limit=8))
         res = Resp(500, {"error": "internal"})
     cookies = req.set_cookies if req else []
-    # journaux sans query string, email, IP ni corps
+    # journaux sans query string, email, IP, jeton ni corps
     log("http", method=req.method if req else "?", route=(req.path if req else "?").split("?")[0],
         status=res.status, ms=int((time.monotonic() - t0) * 1000))
     return _response(res, cookies)

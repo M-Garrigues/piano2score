@@ -26,7 +26,7 @@ resource "aws_iam_role_policy" "api" {
   role = aws_iam_role.api.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Effect   = "Allow"
         Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -54,12 +54,11 @@ resource "aws_iam_role_policy" "api" {
         Action   = "lambda:InvokeFunction"
         Resource = aws_lambda_function.worker.arn
       },
-      {
+      ], local.email_mode ? [{
         Effect   = "Allow"
         Action   = ["ses:SendEmail", "ses:SendRawEmail"]
-        Resource = [aws_sesv2_email_identity.main.arn, aws_sesv2_configuration_set.main.arn]
-      },
-    ]
+        Resource = [aws_sesv2_email_identity.main[0].arn, aws_sesv2_configuration_set.main[0].arn]
+    }] : [])
   })
 }
 
@@ -89,23 +88,26 @@ resource "aws_lambda_function" "api" {
   reserved_concurrent_executions = 2
 
   environment {
-    variables = {
-      PUBLIC_URL            = local.public_url
-      TABLE                 = aws_dynamodb_table.main.name
-      DATA_BUCKET           = aws_s3_bucket.data.id
-      SESSION_SECRET        = random_password.session.result
-      TURNSTILE_SECRET      = var.turnstile_secret
+    variables = merge({
+      AUTH_MODE        = var.auth_mode
+      PUBLIC_URL       = local.public_url
+      TABLE            = aws_dynamodb_table.main.name
+      DATA_BUCKET      = aws_s3_bucket.data.id
+      SESSION_SECRET   = random_password.session.result
+      TURNSTILE_SECRET = var.turnstile_secret
+      WORKER_FUNCTION  = aws_lambda_function.worker.function_name
+      WORKER_TIMEOUT   = tostring(aws_lambda_function.worker.timeout)
+      MAX_SECONDS      = tostring(var.max_seconds)
+      MAX_BYTES        = tostring(300 * 1024 * 1024)
+      JOBS_PER_DAY     = tostring(var.jobs_per_day)
+      JOBS_PER_DAY_IP  = tostring(var.jobs_per_day_ip)
+      JOBS_PER_DAY_ALL = tostring(var.jobs_per_day_all)
+      RESULT_HOURS     = "48"
+      }, local.email_mode ? {
       ALLOWED_EMAILS        = var.allowed_emails
       MAIL_FROM             = "noreply@${var.domain}"
-      SES_CONFIGURATION_SET = aws_sesv2_configuration_set.main.configuration_set_name
-      WORKER_FUNCTION       = aws_lambda_function.worker.function_name
-      WORKER_TIMEOUT        = tostring(aws_lambda_function.worker.timeout)
-      MAX_SECONDS           = tostring(var.max_seconds)
-      MAX_BYTES             = tostring(300 * 1024 * 1024)
-      JOBS_PER_DAY          = tostring(var.jobs_per_day)
-      JOBS_PER_DAY_ALL      = tostring(var.jobs_per_day_all)
-      RESULT_HOURS          = "48"
-    }
+      SES_CONFIGURATION_SET = aws_sesv2_configuration_set.main[0].configuration_set_name
+    } : {})
   }
 
   logging_config {

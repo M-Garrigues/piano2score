@@ -4,6 +4,7 @@
   import { checkFile, dateTime, duration, isActive, STATUS } from '../lib/format'
   import { navigate } from '../lib/router.svelte'
   import { session } from '../lib/session.svelte'
+  import Turnstile from '../lib/Turnstile.svelte'
 
   const me = $derived(session.me!)
   let file = $state<File | null>(null)
@@ -14,6 +15,8 @@
   let sent = $state(0) // part envoyée (0-1)
   let error = $state('')
   let jobs = $state<Job[]>([])
+  let token = $state('') // Turnstile : exigé à chaque création
+  let turnstile: Turnstile | undefined = $state()
 
   const problem = $derived(file ? checkFile(file.name, file.size, seconds, me.limits) : null)
   const left = $derived(Math.max(0, me.limits.jobs_per_day - me.jobs_today))
@@ -64,7 +67,7 @@
 
   async function submit(e: SubmitEvent) {
     e.preventDefault()
-    if (!file || problem) return
+    if (!file || problem || !token) return
     busy = true
     error = ''
     sent = 0
@@ -75,6 +78,7 @@
         duration: seconds,
         title: title.trim() || null,
         composer: composer.trim() || null,
+        turnstile: token,
       })
       me.jobs_today += 1
       await uploadFile(upload, file, (r) => (sent = r))
@@ -82,6 +86,7 @@
       navigate(`/p/${job.id}`)
     } catch (err) {
       error = errorMessage(err)
+      turnstile?.reset() // jeton à usage unique
     } finally {
       busy = false
     }
@@ -102,6 +107,10 @@
 
 <div class="narrow stack">
   <h1>Nouvelle partition</h1>
+  <p>
+    Envoie un enregistrement de piano solo : quelques minutes plus tard, tu récupères la partition en PDF, en
+    MusicXML et en MIDI.{me.mode === 'open' ? ' Sans compte ni email.' : ''}
+  </p>
   <p class="muted">
     Piano solo, audio ou vidéo, {duration(me.limits.max_seconds)} au plus. Le calcul prend à peu près la durée de
     l’enregistrement. Tes fichiers sont supprimés au bout de {me.limits.result_hours} h.
@@ -156,12 +165,13 @@
       <label for="composer">Compositeur <span class="muted">(facultatif)</span></label>
       <input id="composer" type="text" maxlength="120" bind:value={composer} disabled={busy} placeholder="Frédéric Chopin" />
     </div>
+    <Turnstile bind:this={turnstile} bind:token bind:error />
     {#if problem}<p class="error" role="alert">{problem}</p>{/if}
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if busy}
       <progress max="1" value={sent} aria-label="Envoi du fichier"></progress>
     {/if}
-    <button class="primary" disabled={busy || !file || !!problem || left === 0}>
+    <button class="primary" disabled={busy || !file || !!problem || !token || left === 0}>
       {busy ? 'Envoi…' : 'Créer la partition'}
     </button>
     <p class="muted small">

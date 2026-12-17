@@ -27,10 +27,21 @@ variable "alert_email" {
   sensitive   = true
 }
 
+variable "auth_mode" {
+  description = "open (défaut) : sans compte, identité anonyme par cookie signé. email : lien de connexion (SES), réservé à allowed_emails."
+  type        = string
+  default     = "open"
+  validation {
+    condition     = contains(["open", "email"], var.auth_mode)
+    error_message = "auth_mode : open ou email."
+  }
+}
+
 variable "allowed_emails" {
-  description = "Adresses autorisées à se connecter, séparées par des virgules (usage personnel et amis)."
+  description = "Mode email seulement : adresses autorisées à se connecter, séparées par des virgules."
   type        = string
   sensitive   = true
+  default     = ""
 }
 
 variable "worker_image" {
@@ -51,9 +62,15 @@ variable "max_seconds" {
 }
 
 variable "jobs_per_day" {
-  description = "Tâches par utilisateur et par jour (UTC)."
+  description = "Tâches par identité (cookie anonyme ou compte) et par jour (UTC)."
   type        = number
   default     = 5
+}
+
+variable "jobs_per_day_ip" {
+  description = "Tâches par adresse IP (hachée avec sel ; IPv6 par /64) et par jour (UTC)."
+  type        = number
+  default     = 10
 }
 
 variable "jobs_per_day_all" {

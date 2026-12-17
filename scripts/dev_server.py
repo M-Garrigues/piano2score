@@ -1,9 +1,10 @@
 """Serveur local : l'API de la Lambda sur http://localhost:8787, AWS simulé par moto (en mémoire),
 worker lancé dans un fil. Aucun accès AWS.
 
-    python scripts/dev_server.py [--real] [--allow a@b.fr,c@d.fr]
+    python scripts/dev_server.py [--real] [--email [--allow a@b.fr,c@d.fr]]
 
-Connexion : saisir une adresse autorisée (défaut dev@example.org), le lien s'affiche ici.
+Par défaut, mode open (AUTH_MODE=open) : pas de connexion, identité anonyme par cookie.
+--email : mode e-mail ; saisir une adresse autorisée (défaut dev@example.org), le lien s'affiche ici.
 Sans --real : chaîne factice (worker/fake_pipeline.py, 8 s) ; avec --real : vraie chaîne `p2s` du
 .venv de la racine (modèles ONNX dans data/models/onnx). Dépôt et téléchargements passent par
 /api/_dev/* (au lieu des URL S3 présignées).
@@ -97,9 +98,11 @@ class Handler(BaseHTTPRequestHandler):
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8787)
-    p.add_argument("--allow", default="dev@example.org", help="adresses autorisées, séparées par des virgules")
+    p.add_argument("--email", action="store_true", help="mode e-mail (lien de connexion) au lieu du mode open")
+    p.add_argument("--allow", default="dev@example.org", help="mode e-mail : adresses autorisées, séparées par des virgules")
     p.add_argument("--real", action="store_true", help="vraie chaîne p2s (sinon factice)")
     a = p.parse_args()
+    os.environ["AUTH_MODE"] = "email" if a.email else "open"
     os.environ["ALLOWED_EMAILS"] = a.allow
     if a.real:
         os.environ["P2S_PYTHON"] = str(ROOT / ".venv" / "bin" / "python")
@@ -120,7 +123,7 @@ def main() -> None:
         # Invocation asynchrone du worker → fil local, même code que la Lambda.
         storage.invoke_worker = lambda ev: threading.Thread(
             target=worker.process, args=(ev["uid"], ev["job"], 900), daemon=True).start()
-        print(json.dumps({"msg": "dev", "url": f"http://localhost:{a.port}", "allow": a.allow,
+        print(json.dumps({"msg": "dev", "url": f"http://localhost:{a.port}", "mode": os.environ["AUTH_MODE"],
                           "pipeline": "réelle" if a.real else "factice"}), flush=True)
         ThreadingHTTPServer(("127.0.0.1", a.port), Handler).serve_forever()
 

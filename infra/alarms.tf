@@ -10,7 +10,7 @@ resource "aws_sns_topic_subscription" "alerts" {
   endpoint  = var.alert_email # confirmer le mail d'abonnement après le premier apply
 }
 
-# API : 500 (journal "error"), échec d'envoi SES ("mail_failed"), worker tué sans rien écrire
+# API : 500 (journal "error"), échec d'envoi SES ("mail_failed", mode email seulement), worker tué sans rien écrire
 # (délai ou mémoire, constaté à la lecture : "job_lost").
 resource "aws_cloudwatch_log_metric_filter" "api_failures" {
   name           = "piano2score-api-failures"

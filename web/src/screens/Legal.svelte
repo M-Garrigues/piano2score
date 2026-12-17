@@ -3,7 +3,7 @@
 
   <h2>Le service</h2>
   <p>
-    piano2score est un démonstrateur privé, sur invitation, sans publicité ni paiement, réservé à un usage personnel et
+    piano2score est un démonstrateur, sans compte, sans publicité ni paiement, réservé à un usage personnel et
     <strong>non commercial</strong>. Éditeur : Optrail (optrail.eu). Hébergement : Amazon Web Services EMEA SARL
     (région eu-north-1, Stockholm) ; DNS : Cloudflare.
   </p>
@@ -13,8 +13,22 @@
     Tu n’envoies que des enregistrements que tu as le droit d’utiliser. Le fichier envoyé est supprimé dès la fin du
     calcul (au plus tard sous 24 h) ; la partition, le MusicXML, le MIDI et l’aperçu sont supprimés au bout de 48 h
     (72 h au plus), ou tout de suite si tu cliques sur « Supprimer ». Rien n’est conservé ni réutilisé, aucun
-    entraînement n’est fait sur tes fichiers. Ton email ne sert qu’à te connecter (lien par mail) ; les journaux
-    techniques (14 jours) ne contiennent ni email, ni adresse IP, ni nom de fichier.
+    entraînement n’est fait sur tes fichiers. Les journaux techniques (14 jours) ne contiennent ni adresse IP, ni
+    identifiant, ni nom de fichier.
+  </p>
+
+  <h2>Cookie et limites</h2>
+  <p>
+    Pas de compte ni d’email : un cookie technique (<code>__Host-p2s</code>, 30 jours, sans publicité ni mesure
+    d’audience) contient un identifiant tiré au hasard et signé, qui sert seulement à retrouver « Mes partitions ».
+    Il ne dit rien de toi ; l’effacer fait perdre l’accès à tes partitions en cours. Il est strictement nécessaire au
+    service, d’où l’absence de bandeau de consentement.
+  </p>
+  <p>
+    Pour éviter les abus, le nombre de partitions est plafonné par jour : par cookie, par adresse IP et pour
+    l’ensemble du service. L’adresse IP n’est jamais enregistrée en clair : seule une empreinte salée (HMAC) sert de
+    compteur, effacé au bout de 48 h. La création d’une partition passe par une vérification anti-robot Cloudflare
+    Turnstile (cloudflare.com), qui reçoit ton adresse IP à cette occasion.
   </p>
 
   <h2>Modèles et logiciels</h2>

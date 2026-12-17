@@ -30,6 +30,12 @@ def limits() -> dict:
             "jobs_per_day": _int_env("JOBS_PER_DAY", 5), "result_hours": _int_env("RESULT_HOURS", 48)}
 
 
+def _email_only() -> None:
+    """Routes de connexion : inexistantes en mode open (AUTH_MODE, défaut open)."""
+    if auth.mode() != "email":
+        raise ApiError(404, "not_found")
+
+
 def _day(req: Req) -> str:
     return req.now.strftime("%Y%m%d")
 
@@ -60,6 +66,7 @@ def _slug(title: str) -> str:
 
 @route("POST", "/login", "public")
 def login(req: Req):
+    _email_only()
     email = auth.clean_email(req.body.get("email"))
     if not email:
         raise bad("email")
@@ -80,6 +87,7 @@ def login(req: Req):
 
 @route("POST", "/auth", "public")
 def authenticate(req: Req):
+    _email_only()
     t = req.body.get("t")
     if not isinstance(t, str) or not t:
         raise bad("t")
@@ -94,6 +102,7 @@ def authenticate(req: Req):
 
 @route("POST", "/logout", "public")
 def logout(req: Req):
+    _email_only()
     req.set_cookies.append(auth.clear_cookie())
     return Resp(204)
 
@@ -102,7 +111,7 @@ def logout(req: Req):
 def me(req: Req):
     lim = limits()
     r = store.table().get_item(Key={"pk": f"RATE#jobs#{req.user['uid']}#{_day(req)}", "sk": "-"}).get("Item")
-    return {"email": req.user["email"], "limits": lim, "jobs_today": int(r["c"]) if r else 0}
+    return {"mode": auth.mode(), "email": req.user.get("email"), "limits": lim, "jobs_today": int(r["c"]) if r else 0}
 
 
 # --- Tâches -----------------------------------------------------------------------------------
@@ -173,13 +182,21 @@ def create_job(req: Req):
             raise bad("duration")
         if duration > lim["max_seconds"] + 1:
             raise ApiError(422, "too_long", "duration")
+    # Service public : Turnstile à chaque création, puis plafonds du jour (UTC) par identité, par IP
+    # (hachée avec sel), et global (facture et concurrence du compte partagé). Une unité prise est
+    # rendue si un plafond suivant refuse.
+    if not auth.verify_turnstile(b.get("turnstile"), req.ip):
+        raise ApiError(403, "bot_check_failed")
     uid, day, ttl = req.user["uid"], _day(req), req.ts + 2 * 86400
-    if not store.hit(f"jobs#{uid}#{day}", lim["jobs_per_day"], ttl):
-        raise ApiError(429, "quota_exceeded")
-    # plafond global : protège la facture et la concurrence du compte partagé
-    if not store.hit(f"jobs#all#{day}", _int_env("JOBS_PER_DAY_ALL", 40), ttl):
-        store.unhit(f"jobs#{uid}#{day}")
-        raise ApiError(429, "service_busy")
+    caps = [(f"jobs#{uid}#{day}", lim["jobs_per_day"], "quota_exceeded"),
+            (f"jobs#ip#{auth.ip_key(req.ip)}#{day}", _int_env("JOBS_PER_DAY_IP", 10), "ip_quota_exceeded"),
+            (f"jobs#all#{day}", _int_env("JOBS_PER_DAY_ALL", 40), "service_busy")]
+    for i, (key, cap, code) in enumerate(caps):
+        if not store.hit(key, cap, ttl):
+            for prev, _, _ in caps[:i]:
+                store.unhit(prev)
+            log("job_refused", reason=code)
+            raise ApiError(429, code)
     jid = f"{int(req.now.timestamp() * 1000):011x}{secrets.token_hex(4)}"
     job = {"id": jid, "status": "awaiting_upload", "title": title, "composer": composer, "filename": filename,
            "ext": ext, "size": size, "duration": Decimal(str(round(float(duration), 1))) if duration is not None else None,

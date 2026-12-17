@@ -7,7 +7,8 @@
 #   AWS_PROFILE=optrail scripts/deploy.sh <commit>   # autre commit (poussé, CI verte) : sert aussi de rollback
 #
 # Config non secrète : infra/prod.env. Secrets : ~/.config/piano2score/private.env (600) :
-#   TURNSTILE_SITEKEY, TURNSTILE_SECRET, ALERT_EMAIL, ALLOWED_EMAILS, CLOUDFLARE_API_TOKEN.
+#   TURNSTILE_SITEKEY, TURNSTILE_SECRET, ALERT_EMAIL, CLOUDFLARE_API_TOKEN
+#   (+ ALLOWED_EMAILS si AUTH_MODE=email dans prod.env ; inutile en mode open, le défaut).
 # tofu apply demande confirmation (AUTO_APPROVE=1 pour l'éviter).
 # Prérequis : docker (buildx, arm64 natif sur Mac Apple Silicon), node/npm, tofu ≥ 1.10, aws ≥ 2, gh, curl, jq.
 set -euo pipefail
@@ -36,7 +37,10 @@ set -a
 set +a
 case "${TURNSTILE_SITEKEY:-}" in "" | [123]x0000*) die "TURNSTILE_SITEKEY absente ou clé de test" ;; esac
 case "${TURNSTILE_SECRET:-}" in "" | dev | [123]x0000*) die "TURNSTILE_SECRET absent ou clé de test" ;; esac
-[[ ${ALERT_EMAIL:-} && ${ALLOWED_EMAILS:-} && ${CLOUDFLARE_API_TOKEN:-} ]] || die "ALERT_EMAIL, ALLOWED_EMAILS ou CLOUDFLARE_API_TOKEN manquant"
+AUTH_MODE=${AUTH_MODE:-open}
+[[ $AUTH_MODE == open || $AUTH_MODE == email ]] || die "AUTH_MODE : open ou email"
+[[ ${ALERT_EMAIL:-} && ${CLOUDFLARE_API_TOKEN:-} ]] || die "ALERT_EMAIL ou CLOUDFLARE_API_TOKEN manquant"
+[[ $AUTH_MODE == open || ${ALLOWED_EMAILS:-} ]] || die "ALLOWED_EMAILS manquant (AUTH_MODE=email)"
 # Les builds (scripts npm) ne voient aucune variable de private.env, ni la session AWS.
 nobuild=(-u AWS_PROFILE -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN)
 while IFS= read -r v; do nobuild+=(-u "$v"); done < <(sed -nE 's/^(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=.*/\2/p' "$priv")
@@ -87,7 +91,7 @@ src="$work/src"
 
 # --- tofu ---------------------------------------------------------------------------------------------
 export TF_VAR_turnstile_secret="$TURNSTILE_SECRET" TF_VAR_alert_email="$ALERT_EMAIL" \
-  TF_VAR_allowed_emails="$ALLOWED_EMAILS" TF_VAR_cloudflare_api_token="$CLOUDFLARE_API_TOKEN" \
+  TF_VAR_auth_mode="$AUTH_MODE" TF_VAR_allowed_emails="${ALLOWED_EMAILS:-}" TF_VAR_cloudflare_api_token="$CLOUDFLARE_API_TOKEN" \
   TF_VAR_cloudflare_zone_id="$CLOUDFLARE_ZONE_ID" TF_VAR_domain="$DOMAIN"
 tf() { tofu -chdir="$src/infra" "$@"; }
 tf init -input=false >/dev/null
@@ -142,7 +146,15 @@ aws lambda invoke --function-name "$WORKER" --cli-read-timeout 900 --payload '{"
 jq -e '.missing == [] and .pdf_bytes > 0' "$work/smoke.json" >/dev/null || fail "worker : $(head -c 600 "$work/smoke.json")"
 echo "worker : $(jq -c '{wall_s, peak_rss_mb, rtf: .timings.rtf_total}' "$work/smoke.json")"
 [[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/") == 200 ]] || fail "GET /"
-[[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/api/me") == 401 ]] || fail "GET /api/me sans cookie"
-[[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/api/jobs") == 401 ]] || fail "GET /api/jobs sans cookie"
+if [[ $AUTH_MODE == open ]]; then
+  # identité anonyme créée à la première visite : cookie signé, liste vide
+  curl -s -D "$work/h" -o "$work/me.json" "$URL/api/me" >/dev/null || fail "GET /api/me"
+  jq -e '.mode == "open" and .email == null' "$work/me.json" >/dev/null || fail "GET /api/me : $(head -c 300 "$work/me.json")"
+  grep -qi '^set-cookie: __Host-p2s=.*HttpOnly' "$work/h" || fail "cookie anonyme absent"
+  [[ $(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/api/login") == 403 ]] || fail "POST /api/login sans origine"
+else
+  [[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/api/me") == 401 ]] || fail "GET /api/me sans cookie"
+  [[ $(curl -s -o /dev/null -w '%{http_code}' "$URL/api/jobs") == 401 ]] || fail "GET /api/jobs sans cookie"
+fi
 printf '%s\n' "$SHA" >"$last_file"
 echo "ok : $URL ($SHA)"

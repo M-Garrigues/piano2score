@@ -11,8 +11,8 @@ depuis le poste du fondateur avec garde-fous, CI GitHub Actions aux actions épi
 navigateur ── https://piano2score.optrail.eu ── CloudFront (ACM us-east-1, en-têtes de sécurité, CSP)
    │                      ├─ /*      → S3 privé piano2score-site-<compte> (OAC) : SPA Svelte 5 (PWA)
    │                      └─ /api/*  → Function URL (OAC, AWS_IAM) → Lambda piano2score-api (zip, 256 Mo)
-   │                                       │  DynamoDB piano2score (tâches, sessions, quotas ; TTL)
-   │                                       │  SES (lien de connexion) ; Turnstile (siteverify)
+   │                                       │  DynamoDB piano2score (tâches, quotas ; TTL)
+   │                                       │  Turnstile (siteverify) ; SES en mode email seulement
    │                                       └─ invocation asynchrone ─→ Lambda piano2score-worker
    │                                                                  (image ECR arm64, 5 Go, 15 min)
    └─ POST présigné (dépôt) / GET présignés (résultats) ─→ S3 privé piano2score-data-<compte>
@@ -30,12 +30,12 @@ navigateur ── https://piano2score.optrail.eu ── CloudFront (ACM us-east-
 | Asynchrone | jobs planifiés | API → `Invoke(Event)` → worker ; état en DynamoDB ; sondage | 10 min d'audio ≈ 7 min de calcul, au-delà de CloudFront (30 s) |
 | DynamoDB | provisionné 25/25 (free tier) | **à la demande** | le free tier provisionné de la région est déjà pris par flair |
 | Fichiers | bucket versionné (questions) | bucket non versionné, cycle de vie 1 j / 2 j | œuvres protégées : on ne garde rien |
-| Connexion | lien mail SES + Turnstile, inscription ouverte | idem, **liste `ALLOWED_EMAILS`** | poids Transkun et DuET non commerciaux : cercle privé |
+| Connexion | lien mail SES + Turnstile, inscription ouverte | **aucune** (`AUTH_MODE=open`) : cookie anonyme signé ; Turnstile + plafonds par cookie, IP hachée et global à chaque création. Mode `email` (lien SES, liste `ALLOWED_EMAILS`) gardé, réactivable | pas de compte ni d'email à gérer ; la facture reste bornée par le plafond global |
 | Concurrence réservée | 5 | 2 (API) + 2 (worker) | protège le compte partagé et la facture |
-| Journaux | 30 j | 14 j, sans email, IP ni nom de fichier | |
+| Journaux | 30 j | 14 j, sans email, IP, jeton ni nom de fichier | |
 | YouTube | — | **aucun** : dépôt de fichier seulement | les IP AWS sont bloquées par YouTube, et ses CGU interdisent le téléchargement |
 
-Déroulé d'une tâche (contrat : `docs/api.md`) : `POST /api/jobs` (quota vérifié, tâche `awaiting_upload`,
+Déroulé d'une tâche (contrat : `docs/api.md`) : `POST /api/jobs` (Turnstile et plafonds vérifiés, tâche `awaiting_upload`,
 POST S3 présigné 15 min, taille ≤ 300 Mo imposée par S3) → le navigateur dépose le fichier directement sur S3
 (CORS limité à l'origine du site) → `POST /api/jobs/{id}/start` (HEAD de l'objet, `queued`, invocation
 asynchrone) → le worker passe la tâche à `running` (écriture conditionnelle : un événement rejoué ne relance
@@ -119,21 +119,30 @@ Lambda arm64 : 0,0000133334 $/Go-s.
 | plafond global du jour | 40 tâches × 10 min | ≤ 1,3 $/jour |
 | ECR | 3 images × 1,4 Go × 0,10 $/Go-mois | ≈ 0,42 $/mois |
 | alarmes | 3 × 0,10 $ (les 10 gratuites sont prises par Optrail et flair) | 0,30 $/mois |
-| API, DynamoDB à la demande, S3, CloudFront, SES, journaux | usage personnel | < 0,10 $/mois |
+| API, DynamoDB à la demande, S3, CloudFront, journaux (SES en mode email) | faible trafic | < 0,10 $/mois |
 
 Fixe ≈ 0,8 $/mois ; usage ≈ 0,3 ct par minute d'audio (×1,3 si les cœurs Graviton sont plus lents).
 L'alarme `piano2score-worker-usage` prévient au-delà de 3 h de calcul sur 24 h (≈ 0,7 $).
 
 ## 5. Sécurité
 
-- Accès : connexion par lien mail (15 min, usage unique, haché en base) + Turnstile + limites (3/h par
-  adresse, 10/h par IP) ; mail envoyé aux seules adresses de `ALLOWED_EMAILS` (réponse identique sinon) ;
-  une adresse retirée de la liste perd sa session à la requête suivante. Cookie `__Host-p2s` HttpOnly,
-  Secure, SameSite=Lax, signé HMAC (clé générée par Tofu, gardée dans l'état chiffré).
+- Accès (`AUTH_MODE`, variable Tofu `auth_mode`, `AUTH_MODE=` dans `infra/prod.env`) :
+  - **open** (défaut) : pas de compte. Identité anonyme créée à la première visite : 96 bits aléatoires dans
+    le cookie `__Host-p2s` (HttpOnly, Secure, SameSite=Lax, 30 jours glissants), signé HMAC (clé générée par
+    Tofu, gardée dans l'état chiffré). « Mes partitions » = tâches de ce jeton. Les routes de connexion
+    répondent 404 et aucune ressource SES n'est créée.
+  - **email** (réactivable) : lien mail (15 min, usage unique, haché en base) + Turnstile + limites (3/h par
+    adresse, 10/h par IP) ; mail envoyé aux seules adresses de `ALLOWED_EMAILS` (réponse identique sinon) ;
+    une adresse retirée de la liste perd sa session à la requête suivante. Un cookie anonyme n'y vaut rien.
+- Création de tâche (le service étant public) : Turnstile obligatoire à chaque fois (jeton à usage unique),
+  puis plafonds du jour UTC : 5 par jeton (`jobs_per_day`), 10 par IP (`jobs_per_day_ip`, IPv6 par /64,
+  IP de `CloudFront-Viewer-Address` hachée en HMAC avec une clé dérivée du secret de session, jamais
+  stockée en clair, compteur effacé à 48 h), 40 au total (`jobs_per_day_all`). Effacer ses cookies ne
+  contourne que le premier ; le plafond global borne la facture quoi qu'il arrive (≤ 1,3 $/jour).
 - CSRF : Origin + Content-Type JSON exigés hors GET ; OAC de CloudFront vers la Function URL (AWS_IAM) :
   l'API n'est joignable que par la distribution.
-- Quotas : 5 tâches par utilisateur et par jour, 40 au total ; 2 workers simultanés au plus ; 2 exécutions
-  réservées pour l'API.
+- Concurrence : 2 workers simultanés au plus ; 2 exécutions réservées pour l'API. Durée (600 s) et taille
+  (300 Mo) maximales inchangées.
 - Fichiers : bucket privé, TLS obligatoire, propriété « BucketOwnerEnforced », pas de versionnement ;
   clés `uploads|results/<uid opaque>/<id>/…` ; dépôt par POST présigné à clé imposée et taille bornée ;
   liens de téléchargement présignés d'1 h ; isolement par utilisateur vérifié en test. Source supprimée
@@ -153,22 +162,25 @@ Usage **non commercial** uniquement : poids DuET CC BY-NC 4.0, poids Transkun en
 (CC BY-NC-SA 4.0). Code : Transkun MIT, Beat This! et Explore This! MIT (poids Beat This! : licence non
 précisée, à vérifier avant tout autre usage), Verovio LGPL-3.0 (bibliothèque non modifiée, utilisée comme
 module : pas d'obligation de publier le service), ONNX Runtime MIT, PyTorch BSD, music21 BSD. Le service
-est sur invitation, gratuit, sans publicité ; la page `/mentions-legales` du site reprend ces points et la
-politique de conservation (rien gardé au-delà de 72 h, aucun entraînement sur les fichiers).
+est ouvert sans compte, gratuit, sans publicité ; la page `/mentions-legales` du site reprend ces points et la
+politique de conservation (rien gardé au-delà de 72 h, aucun entraînement sur les fichiers), le cookie
+anonyme et les plafonds par IP hachée. Éditeur affiché : Optrail (optrail.eu), sans nom ni email personnel.
 
 ## 7. Check-list de mise en service (fondateur)
 
 1. **Quota de concurrence Lambda** : `aws lambda get-account-settings` → il faut 4 exécutions réservables
    en plus de flair tout en gardant 10 non réservées (`deploy.sh` le vérifie). Sinon : Service Quotas →
    Lambda → Concurrent executions, demander 50 (eu-north-1).
-2. **SES** : le compte est déjà sorti du bac à sable en eu-north-1 pour flair (sinon, demander l'accès de
-   production, ou vérifier à la main chaque adresse invitée). Après le premier apply, attendre la
-   vérification DKIM de `piano2score.optrail.eu` (enregistrements créés par Tofu dans Cloudflare).
+2. **SES : facultatif.** Inutile en mode open (`AUTH_MODE=open`, défaut de `infra/prod.env`) : Tofu ne crée
+   ni identité SES ni enregistrements DKIM/MAIL FROM (seul le DMARC est posé, il protège le domaine).
+   Seulement si l'on repasse en `AUTH_MODE=email` : le compte est déjà sorti du bac à sable en eu-north-1
+   pour flair ; après l'apply, attendre la vérification DKIM de `piano2score.optrail.eu`.
 3. **Cloudflare** : jeton existant de flair (Zone.DNS:Edit sur optrail.eu) réutilisable. Turnstile : ajouter
    `piano2score.optrail.eu` au widget de flair, ou créer un widget dédié (clé de site et secret).
 4. **Secrets** : `~/.config/piano2score/private.env` en `chmod 600` :
-   `TURNSTILE_SITEKEY=…`, `TURNSTILE_SECRET=…`, `ALERT_EMAIL=…`, `ALLOWED_EMAILS=moi@…,ami@…`,
-   `CLOUDFLARE_API_TOKEN=…`.
+   `TURNSTILE_SITEKEY=…`, `TURNSTILE_SECRET=…`, `ALERT_EMAIL=…`, `CLOUDFLARE_API_TOKEN=…`
+   (`ALLOWED_EMAILS=…` seulement en mode email). Turnstile est indispensable : il protège la création de
+   tâches.
 5. **Dépôt GitHub** : pousser sur `M-Garrigues/piano2score` ; la CI (`api`, `web`, `infra`, `worker`) doit
    être verte sur le commit déployé. Le job `worker` construit l'image complète (≈ 15-20 min).
 6. **Poste** : Docker Desktop (arm64 natif sur Mac Apple Silicon, ≈ 10 Go libres, 6 Go de RAM allouée pour
@@ -176,7 +188,7 @@ politique de conservation (rien gardé au-delà de 72 h, aucun entraînement sur
 7. `AWS_PROFILE=optrail scripts/deploy.sh` : premier passage = création du dépôt ECR, build de l'image
    (≈ 15 min la première fois), push (1,4 Go), apply complet (certificat ACM : quelques minutes).
 8. Confirmer l'abonnement SNS reçu sur `ALERT_EMAIL` (alarmes).
-9. Essai réel : se connecter, envoyer un enregistrement de 3 min puis de 10 min, relever la durée dans
+9. Essai réel (fenêtre privée, sans connexion) : envoyer un enregistrement de 3 min puis de 10 min, relever la durée dans
    les journaux (`job_done`, `seconds`) et ajuster `worker_memory_mb` / `max_seconds` si besoin (§3).
 10. Retour arrière : `scripts/deploy.sh <sha précédent>` (l'image est retrouvée sur ECR si elle fait partie
     des 3 dernières, sinon reconstruite).
