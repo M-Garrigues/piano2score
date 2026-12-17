@@ -89,7 +89,7 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
         meta_url: str | None = None, chapters: str | None = None,
         disabled_rules=(), global_analysis: bool = False, meter_robust: bool = True,
         pse_key: bool = False, key_authors: bool = False,
-        transcribe_backend: str = "auto") -> dict:
+        transcribe_backend: str = "auto", duet_backend: str | None = None) -> dict:
     """Exécute la chaîne et renvoie un résumé (chemins produits, temps, infos par étape).
 
     source   : URL (YouTube…) ou fichier local audio/vidéo. Un fichier .mid est traité comme --midi.
@@ -99,6 +99,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
     backend  : moteur MIDI -> partition : "auto" (DuET puis repli), "duet", "music21".
     transcribe_backend : moteur audio -> MIDI : "torch" (défaut, référence), "onnx" ou
                "onnx-int8" (onnxruntime, sans PyTorch ; voir docs/rust/phase1.md).
+    duet_backend : calcul de DuET (MIDI -> partition) : "auto" (défaut : onnx si exporté, sinon torch), "torch" ou "onnx"
+               (onnxruntime, sortie identique sur le banc B ; docs/rust/phase3.md).
     title… / meta_url : métadonnées (meta_url : URL YouTube lue par oEmbed pour une source locale).
     chapters : fichier de chapitres (« m:ss Titre - Compositeur » par ligne).
     disabled_rules : règles de gravure à désactiver (voir polish.RULES).
@@ -277,7 +279,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                                              engraving_config=eng_cfg, disabled=disabled,
                                              beat_info=beat_info,
                                              global_analysis=global_analysis,
-                                             meter_robust=meter_robust)
+                                             meter_robust=meter_robust,
+                                             duet_backend=duet_backend)
         if info.get("backend") == "duet":
             info["spelling"] = spelling.apply(out / "score.musicxml", disabled, pse_key)
         info["polish"] = polish.polish_musicxml(out / "score.musicxml", meta, disabled)
@@ -305,7 +308,8 @@ def run(source: str | None, out_dir: str, stage: str = "pdf", midi: str | None =
                                                  engraving_config=eng_cfg, disabled=disabled,
                                                  beat_info=cbeats,
                                                  global_analysis=global_analysis,
-                                                 meter_robust=meter_robust)
+                                                 meter_robust=meter_robust,
+                                             duet_backend=duet_backend)
             if info.get("backend") == "duet":
                 info["spelling"] = spelling.apply(xml, disabled, pse_key)
             cmeta = polish.Metadata(title=c.title, subtitle=f"{meta.title} ({i}/{len(chs)})",

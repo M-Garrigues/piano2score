@@ -20,8 +20,10 @@ from pathlib import Path
 import numpy as np
 
 DUET_MODEL_ID = os.environ.get("P2S_DUET_MODEL", "Wayne42/DuET")
+# moteur de calcul de DuET : torch (défaut, référence) | onnx (onnxruntime, docs/rust/phase3.md)
+DUET_BACKEND = os.environ.get("P2S_DUET_BACKEND", "auto")
 
-_DUET = None
+_DUET: dict = {}
 
 
 # --------------------------------------------------------------------------- DuET
@@ -51,20 +53,39 @@ def _encoder_threads(duet) -> None:
     inner.encode = encode
 
 
-def _load_duet(device: str = "cpu"):
-    global _DUET
-    if _DUET is None:
+def _load_duet(device: str = "cpu", backend: str | None = None):
+    backend = backend or DUET_BACKEND
+    if backend == "auto":  # ONNX (parité exacte, banc B + T108) si les modèles sont exportés
+        try:
+            import onnxruntime  # noqa: F401
+            from .fast import transkun_onnx as _tk
+
+            backend = "onnx" if (_tk.model_dir() / "duet_encoder.onnx").exists() else "torch"
+        except Exception:  # noqa: BLE001
+            backend = "torch"
+    if backend not in _DUET:
+        if backend == "onnx":
+            # encodeur + pas de décodeur ONNX, boucle gloutonne numpy : jetons et MusicXML
+            # identiques à PyTorch sur le banc B et T108 (docs/rust/phase3.md)
+            from .fast import duet_onnx
+
+            _DUET[backend] = duet_onnx.load()
+            return _DUET[backend]
+        if backend != "torch":
+            raise ValueError(f"duet_backend inconnu : {backend!r}")
         from duet import DuET
 
-        _DUET = DuET.from_pretrained(DUET_MODEL_ID, device=device)
-        _encoder_threads(_DUET)
+        _DUET[backend] = DuET.from_pretrained(DUET_MODEL_ID, device=device)
+        _encoder_threads(_DUET[backend])
+    if backend == "onnx":
+        return _DUET[backend]
     # Décodage autorégressif = beaucoup de petites multiplications : 1 fil est presque aussi
     # rapide que 4 sur machine libre, et 15x plus rapide quand les cœurs sont partagés
     # (mesuré : 45 s contre > 10 min pour 110 s d'audio sous charge).
     import torch
 
     torch.set_num_threads(int(os.environ.get("P2S_DUET_THREADS", "1")))
-    return _DUET
+    return _DUET[backend]
 
 
 def _load_score_npz(work: Path):
@@ -371,8 +392,8 @@ def _global_meter_pass(model, perf_mid: Path, work: Path, final: Path, f_used: f
 def _run_duet(perf_mid: Path, work: Path, dest_xml: Path, title: str, device: str,
               engraving_config: dict | None = None, disabled=frozenset(),
               beat_info: dict | None = None, global_analysis: bool = False,
-              meter_robust: bool = False) -> dict:
-    model = _load_duet(device)
+              meter_robust: bool = False, duet_backend: str | None = None) -> dict:
+    model = _load_duet(device, duet_backend)
     if work.exists():
         shutil.rmtree(work)
     keylog: dict = {}
@@ -429,6 +450,7 @@ def _run_duet(perf_mid: Path, work: Path, dest_xml: Path, title: str, device: st
     return {
         "backend": "duet",
         "model": DUET_MODEL_ID,
+        "duet_backend": duet_backend or DUET_BACKEND,
         "model_version": report.get("model_version"),
         "engraving_version": eng.get("version"),
         "engraving_summary": {k: eng.get("summary", {}).get(k)
@@ -564,7 +586,8 @@ def transcribe_score(perf_mid: Path, dest_xml: Path, work_dir: Path, title: str,
                      engraving_config: dict | None = None, disabled=frozenset(),
                      beat_info: dict | None = None,
                      global_analysis: bool = False,
-                     meter_robust: bool = False) -> tuple[dict, list]:
+                     meter_robust: bool = False,
+                     duet_backend: str | None = None) -> tuple[dict, list]:
     """MIDI de jeu -> dest_xml (MusicXML brut du moteur). Renvoie (infos, points à relire).
 
     backend : auto (DuET puis repli music21) | duet | music21.
@@ -574,13 +597,14 @@ def transcribe_score(perf_mid: Path, dest_xml: Path, work_dir: Path, title: str,
         désactivé par défaut.
     meter_robust : règle `meter` v4 (meter_robust.py : Beat This! + Explore This!, abstention,
         phase du premier temps) ; désactivé par défaut.
+    duet_backend : calcul de DuET, "torch" (défaut) ou "onnx" (P2S_DUET_BACKEND).
     """
     info: dict = {}
     errors = []
     if backend in ("auto", "duet"):
         try:
             info = _run_duet(perf_mid, work_dir, dest_xml, title, device, engraving_config,
-                             disabled, beat_info, global_analysis, meter_robust)
+                             disabled, beat_info, global_analysis, meter_robust, duet_backend)
         except Exception as exc:  # noqa: BLE001
             errors.append({"backend": "duet", "error": f"{type(exc).__name__}: {exc}",
                            "traceback": traceback.format_exc(limit=5)})

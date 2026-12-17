@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/p2s-transkun", "crates/p2s-engrave"]
+members = ["crates/p2s-transkun", "crates/p2s-engrave", "crates/p2s-duet"]
 # p2s-engrave compile Verovio (C++) : long ; hors des membres par défaut
-default-members = ["crates/p2s-transkun"]
+default-members = ["crates/p2s-transkun", "crates/p2s-duet"]
 
 [workspace.package]
 edition = "2021"

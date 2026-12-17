@@ -57,6 +57,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="moteur audio -> MIDI : auto (défaut : onnx si les modèles sont exportés, sinon torch), torch (référence), onnx (onnxruntime fp32, "
                          "même sortie à la tolérance flottante près) ou onnx-int8 (quantifié). "
                          "Modèles : scripts/export_transkun_onnx.py")
+    ap.add_argument("--duet-backend", choices=("auto", "torch", "onnx"), default=None,
+                    help="calcul de DuET (MIDI -> partition) : auto (défaut : onnx si exporté, sinon torch), torch (référence) ou onnx "
+                         "(onnxruntime, jetons et MusicXML identiques sur le banc B). "
+                         "Modèles : scripts/export_duet_onnx.py ; variable P2S_DUET_BACKEND")
     args = ap.parse_args(argv)
     if not args.source and not args.midi:
         ap.error("donner une source (URL ou fichier) ou --midi")
@@ -71,7 +75,8 @@ def main(argv: list[str] | None = None) -> int:
                   meta_url=args.meta_url, chapters=args.chapters, disabled_rules=disabled,
                   **({"global_analysis": True} if args.global_analysis else {}),
                   meter_robust=args.meter_robust, pse_key=args.pse_key,
-                  key_authors=args.key_authors, transcribe_backend=args.transcribe_backend)
+                  key_authors=args.key_authors, transcribe_backend=args.transcribe_backend,
+                  duet_backend=args.duet_backend)
     except Exception as exc:  # noqa: BLE001
         print(f"p2s : échec : {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
