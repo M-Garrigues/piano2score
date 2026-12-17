@@ -164,6 +164,9 @@ def decorate(svg: str, page_no: int, total: int, *, keep_header: bool,
     return ET.tostring(root, encoding="unicode")
 
 
+A4_PT = (595.276, 841.89)
+
+
 def svgs_to_pdf(svgs: list[str], pdf_path: Path) -> None:
     _prepare_fonts()
     import cairosvg
@@ -173,7 +176,10 @@ def svgs_to_pdf(svgs: list[str], pdf_path: Path) -> None:
     for svg in svgs:
         pdf_bytes = cairosvg.svg2pdf(bytestring=svg.encode("utf-8"))
         for page in PdfReader(io.BytesIO(pdf_bytes)).pages:
-            writer.add_page(page)
+            # cairosvg rend la page en 630 x 891 pt (px Verovio à 96 dpi) : 6 % plus grande
+            # que l'A4, d'où des notes coupées en bas à l'impression « taille réelle ».
+            # On ramène chaque page exactement à l'A4 (595,28 x 841,89 pt).
+            writer.add_page(page).scale_to(A4_PT[0], A4_PT[1])
     with open(pdf_path, "wb") as fh:
         writer.write(fh)
 
