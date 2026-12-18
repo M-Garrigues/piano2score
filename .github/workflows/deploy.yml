@@ -24,9 +24,10 @@ concurrency:
 
 jobs:
   deploy:
+    # DEPLOY_ENABLED : variable du dépôt posée par deploy.sh (poste) une fois le rôle de la CI créé
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      vars.DEPLOY_ENABLED == '1' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04-arm # arm64 natif, comme le worker sur Lambda
     timeout-minutes: 100
     steps:

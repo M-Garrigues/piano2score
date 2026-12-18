@@ -164,7 +164,8 @@ if [[ -z $in_ci ]]; then
   for v in "${secret_names[@]}"; do
     if [[ -n ${!v:-} ]]; then printf '%s' "${!v}" | gh secret set "$v" --repo "$GITHUB_REPO"; fi
   done
-  echo "secrets recopiés dans GitHub ($GITHUB_REPO)"
+  gh variable set DEPLOY_ENABLED --body 1 --repo "$GITHUB_REPO" # active le déploiement automatique
+  echo "secrets recopiés dans GitHub ($GITHUB_REPO), déploiement automatique activé"
 fi
 
 # --- Image du worker : construite une fois par commit, essai de fumée local, poussée sur ECR -------
