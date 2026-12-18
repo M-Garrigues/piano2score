@@ -221,3 +221,28 @@ peut ni sauver l'état ni lever son verrou S3, et la distribution existe sans ê
 - s'il échoue avec un `errored.tfstate`, il le garde dans `~/.config/piano2score/` ;
 - au lancement suivant, il lève le verrou orphelin, repousse cet état, puis importe la distribution
   (commentaire `piano2score`) si elle manque à l'état. Il suffit donc de relancer `scripts/deploy.sh`.
+
+## 11. Déploiement automatique par GitHub Actions
+
+Chaque push sur `main` dont la CI passe est déployé par `.github/workflows/deploy.yml`, qui lance le même
+`scripts/deploy.sh` sur un runner arm64 (`ubuntu-24.04-arm`, natif comme le worker Lambda). Rollback :
+Actions → deploy → Run workflow avec le commit voulu.
+
+- **AWS sans clé** : le workflow endosse `gha-piano2score-deploy` par OIDC, seulement depuis la branche
+  `main` de ce dépôt. Ce rôle n'agit que sur les ressources `piano2score-*`, sauf CloudFront et ACM, qui ne
+  se restreignent pas par ressource à la création. Les rôles qu'il crée portent obligatoirement la limite
+  `piano2score-boundary` (plafond des besoins de l'API et du worker) : il ne peut pas fabriquer de rôle
+  plus puissant que lui. Le rôle et cette limite vivent dans `infra/bootstrap`, que seul le poste applique.
+- **Secrets** : `TURNSTILE_SITEKEY`, `TURNSTILE_SECRET`, `ALERT_EMAIL`, `CLOUDFLARE_API_TOKEN` (et
+  `ALLOWED_EMAILS` en mode email) sont des secrets du dépôt. `deploy.sh` les recopie depuis `private.env`
+  à chaque déploiement depuis le poste : `private.env` reste la référence.
+- **Image du worker** : étiquetée par l'empreinte de son contexte de build. Un commit qui ne touche ni
+  `src/`, ni `worker/`, ni les scripts d'export réutilise l'image existante : déploiement en quelques
+  minutes au lieu de 20 à 40.
+- **Concurrence** : un seul déploiement à la fois côté GitHub ; un verrou d'état de moins de 90 min fait
+  échouer un déploiement lancé depuis le poste pendant ce temps (et inversement).
+- **Échec en CI avec état non sauvé** : l'artefact `errored-tfstate` du run contient l'état ; le déposer
+  dans `~/.config/piano2score/errored.tfstate` (chmod 600) puis lancer `scripts/deploy.sh` depuis le poste.
+
+Le poste reste nécessaire pour : l'amorce (premier déploiement, qui crée le rôle de la CI), toute
+modification de `infra/bootstrap`, et le changement d'un secret.

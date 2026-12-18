@@ -3,7 +3,7 @@
 
 resource "aws_ecr_repository" "worker" {
   name                 = local.worker_name
-  image_tag_mutability = "IMMUTABLE" # étiquette = commit déployé
+  image_tag_mutability = "IMMUTABLE" # étiquette = empreinte du contexte de build (deploy.sh)
   image_scanning_configuration {
     scan_on_push = true
   }
@@ -23,6 +23,8 @@ resource "aws_ecr_lifecycle_policy" "worker" {
 
 resource "aws_iam_role" "worker" {
   name = local.worker_name
+  # limite imposée par infra/bootstrap : le rôle de la CI ne crée que des rôles bornés
+  permissions_boundary = "arn:aws:iam::${local.account}:policy/piano2score-boundary"
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "lambda.amazonaws.com" } }]

@@ -37,6 +37,7 @@ jobs:
         with:
           tofu_version: "1.10.6"
       - run: tofu fmt -check -recursive infra && cd infra && tofu init -backend=false && tofu validate
+      - run: cd infra/bootstrap && tofu init -backend=false && tofu validate
 
   # Image complète (amd64 ici, arm64 en prod : même Dockerfile) et vraie chaîne sur un extrait synthétique,
   # dans les conditions de Lambda : système de fichiers en lecture seule sauf /tmp, aucun réseau, 5 Go.

@@ -14,7 +14,7 @@ third_party/
 web/node_modules/
 web/dist/
 # infra
-infra/.terraform/
+**/.terraform/
 infra/.build/
 infra/*.tfplan
 *.tfstate

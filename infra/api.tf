@@ -15,6 +15,8 @@ data "archive_file" "api" {
 
 resource "aws_iam_role" "api" {
   name = local.api_name
+  # limite imposée par infra/bootstrap : le rôle de la CI ne crée que des rôles bornés
+  permissions_boundary = "arn:aws:iam::${local.account}:policy/piano2score-boundary"
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "lambda.amazonaws.com" } }]

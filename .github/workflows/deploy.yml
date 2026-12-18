@@ -1,0 +1,81 @@
+# Déploiement prod automatique : après chaque CI verte sur main (push), ou à la main (Actions → deploy →
+# Run workflow) avec un commit précis pour un rollback. Même script que depuis le poste (scripts/deploy.sh).
+# AWS : rôle gha-piano2score-deploy par OIDC (aucune clé stockée), créé par infra/bootstrap depuis le poste.
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "commit à déployer (vide = main)"
+        required: false
+
+permissions:
+  contents: read
+  id-token: write # jeton OIDC pour AWS
+  actions: read # gh run list : CI verte du commit
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false # jamais interrompre un tofu apply
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04-arm # arm64 natif, comme le worker sur Lambda
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.sha || 'main' }}
+          fetch-depth: 0 # deploy.sh vérifie que le commit est poussé (git fetch : jeton gardé)
+      - name: outils et place disque
+        run: |
+          for t in aws gh jq docker; do command -v "$t" >/dev/null || missing="$missing $t"; done
+          if [[ $missing == *jq* || $missing == *gh* ]]; then sudo apt-get update -q && sudo apt-get install -yq jq gh; fi
+          if [[ $missing == *aws* ]]; then
+            curl -sSfL https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o "$RUNNER_TEMP/aws.zip"
+            unzip -q "$RUNNER_TEMP/aws.zip" -d "$RUNNER_TEMP" && sudo "$RUNNER_TEMP/aws/install"
+          fi
+          docker buildx version
+          # 14 Go de disque sur ce runner ; l'image du worker en occupe plusieurs pendant le build
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+      - id: cfg
+        run: |
+          set -a; . infra/prod.env; set +a
+          echo "role=arn:aws:iam::$AWS_ACCOUNT:role/gha-piano2score-deploy" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ steps.cfg.outputs.role }}
+          aws-region: eu-north-1
+          role-duration-seconds: 7200
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - uses: opentofu/setup-opentofu@9d84900f3238fab8cd84ce47d658d25dd008be2f # v1
+        with:
+          tofu_version: "1.10.6"
+          tofu_wrapper: false # sorties brutes pour `tofu output -raw`
+      - name: scripts/deploy.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TURNSTILE_SITEKEY: ${{ secrets.TURNSTILE_SITEKEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
+        run: scripts/deploy.sh "${{ steps.cfg.outputs.sha }}"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: errored-tfstate
+          path: ${{ runner.temp }}/errored.tfstate
+          if-no-files-found: ignore
+          retention-days: 7
