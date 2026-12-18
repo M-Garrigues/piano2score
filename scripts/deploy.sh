@@ -13,6 +13,12 @@
 # Prérequis : docker (buildx, arm64 natif sur Mac Apple Silicon), node/npm, tofu ≥ 1.10, aws ≥ 2, gh, curl, jq.
 set -euo pipefail
 
+# Le Mac ne doit pas s'endormir pendant l'apply (CloudFront : 5 à 35 min) : sinon réseau coupé,
+# état non sauvegardé et verrou orphelin (repris automatiquement plus bas, mais autant l'éviter).
+if [[ $(uname) == Darwin && -z ${P2S_CAFFEINATED:-} ]] && command -v caffeinate >/dev/null; then
+  P2S_CAFFEINATED=1 exec caffeinate -i "$0" "$@"
+fi
+
 die() { echo "deploy: $*" >&2; exit 1; }
 repo=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 export AWS_PAGER=""
@@ -80,7 +86,16 @@ if [[ -n $changed ]]; then
 fi
 
 work=$(mktemp -d)
-cleanup() { git -C "$repo" worktree remove --force "$work/src" 2>/dev/null || true; rm -rf "$work"; }
+saved_state="$HOME/.config/piano2score/errored.tfstate"
+cleanup() {
+  # tofu écrit errored.tfstate dans infra/ du worktree jetable quand il n'a pas pu sauver l'état : on le garde
+  if [[ -f $work/src/infra/errored.tfstate ]]; then
+    cp "$work/src/infra/errored.tfstate" "$saved_state" && chmod 600 "$saved_state"
+    echo "état non sauvegardé conservé dans $saved_state : repris au prochain déploiement" >&2
+  fi
+  git -C "$repo" worktree remove --force "$work/src" 2>/dev/null || true
+  rm -rf "$work"
+}
 trap cleanup EXIT
 git -C "$repo" worktree add -q --detach "$work/src" "$SHA"
 src="$work/src"
@@ -95,6 +110,27 @@ export TF_VAR_turnstile_secret="$TURNSTILE_SECRET" TF_VAR_alert_email="$ALERT_EM
   TF_VAR_cloudflare_zone_id="$CLOUDFLARE_ZONE_ID" TF_VAR_domain="$DOMAIN"
 tf() { tofu -chdir="$src/infra" "$@"; }
 tf init -input=false >/dev/null
+
+# --- Reprise d'un apply interrompu (réseau coupé, veille) : verrou orphelin, état non sauvé, CloudFront
+# créée mais absente de l'état. Un seul déployeur (ce poste) : un verrou présent ici est forcément orphelin.
+lock_id=$(aws s3 cp "s3://optrail-tfstate-$AWS_ACCOUNT/piano2score/prod.tfstate.tflock" - 2>/dev/null | jq -r '.ID // empty' || true)
+if [[ -n $lock_id ]]; then
+  echo "reprise : verrou d'état orphelin $lock_id levé"
+  tf force-unlock -force "$lock_id" >/dev/null
+fi
+if [[ -f $saved_state ]]; then
+  echo "reprise : état de l'échec précédent poussé dans S3"
+  tf state push "$saved_state"
+  mv "$saved_state" "$saved_state.pushed-$(date +%s)"
+fi
+if ! tf state list 2>/dev/null | grep -qx 'aws_cloudfront_distribution.main'; then
+  orphan=$(aws cloudfront list-distributions --output text \
+    --query "DistributionList.Items[?Comment=='piano2score'] | [0].Id" 2>/dev/null || true)
+  if [[ $orphan == E* ]]; then
+    echo "reprise : distribution CloudFront $orphan importée dans l'état"
+    TF_VAR_worker_image=pending tf import -input=false aws_cloudfront_distribution.main "$orphan" >/dev/null
+  fi
+fi
 
 # --- Image du worker : construite une fois par commit, essai de fumée local, poussée sur ECR -------
 ecr_repo="piano2score-worker"

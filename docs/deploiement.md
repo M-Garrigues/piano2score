@@ -210,3 +210,14 @@ maximale 300 s, DuET sans pré-empaquetage ONNX. Pour revenir à 5120 Mo et 600 
 (Service limit increase → Lambda → « Function memory », eu-north-1, 10240 Mo), puis
 `TF_VAR_worker_memory_mb=5120 TF_VAR_max_seconds=600` au déploiement (ou changer les défauts de
 `infra/variables.tf`).
+
+## 10. Apply interrompu (réseau coupé, veille du Mac)
+
+Créer la distribution CloudFront prend 5 à 35 min. Si le réseau du Mac tombe pendant ce temps, tofu ne
+peut ni sauver l'état ni lever son verrou S3, et la distribution existe sans être dans l'état.
+`deploy.sh` s'en charge désormais :
+
+- il tourne sous `caffeinate -i` sur macOS (le Mac ne s'endort pas, capot ouvert, sur secteur) ;
+- s'il échoue avec un `errored.tfstate`, il le garde dans `~/.config/piano2score/` ;
+- au lancement suivant, il lève le verrou orphelin, repousse cet état, puis importe la distribution
+  (commentaire `piano2score`) si elle manque à l'état. Il suffit donc de relancer `scripts/deploy.sh`.
